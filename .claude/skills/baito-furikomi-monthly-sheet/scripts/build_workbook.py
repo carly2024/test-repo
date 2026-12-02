@@ -17,8 +17,8 @@ from openpyxl.utils import get_column_letter
 
 PASTE_COL = 8            # H列
 ROW_HEIGHT_PT = 36       # 48px
-WIDTHS_SUN = [170, 110, 150, 120, 120]   # A-E (太陽光は5列)
-WIDTHS_MNT = [170, 180, 150, 120]        # A-D (メンテナンスは4列)
+WIDTHS_SUN = [110, 70, 100, 100, 80]     # A-E (太陽光は5列)。L〜O列まで画面に収まるよう狭めてある
+WIDTHS_MNT = [110, 110, 100, 100]        # A-D (メンテナンスは4列)
 WIDTHS_PASTE = {"F": 30, "G": 30, "H": 150, "I": 280, "J": 160, "K": 130}
 COMMA = "#,##0"
 

@@ -49,8 +49,9 @@ description: 月次スプレッドシート(例「2025年10月」。baito-furiko
    ```
    `updates`(書く)、`unmatched`(合うPDFなし)、`ambiguous`(複数に合った)、`date_mismatch`(下記)が出る。
 7. `updates` を、タブごとに `update_values` で L・M 列へ書く(連続する行はまとめて1回で書ける)。
-8. 見た目:L列は300px、M列は100px、全セルを折り返し・上下中央にする(`update_spreadsheet` の `repeatCell` と `updateDimensionProperties`)。
-9. 読み戻して確認し、`unmatched` / `ambiguous` / `date_mismatch` を、依頼者に**そのまま**報告する。
+8. 見た目:**L列は190px、M列は90px**(N・O列と合わせて1画面で見えるように狭くしてある)、全セルを折り返し・上下中央にする(`update_spreadsheet` の `repeatCell` と `updateDimensionProperties`)。
+9. 1行目の見出しを書く:**L1「総合振込」、M1「総合振込 ページ数」**(全タブ)。
+10. 読み戻して確認し、`unmatched` / `ambiguous` / `date_mismatch` を、依頼者に**そのまま**報告する。
 
 ## 合うPDFが見つからなかった行
 `unmatched` や `date_mismatch` の行は、L・M列を空のままにして、あわせて `baito-furikomi-bank-statement-link` スキル(入出金明細フォルダから探して N・O 列に書く。こちらは L・M列の有無に関係なく全行に書く)を使う。
