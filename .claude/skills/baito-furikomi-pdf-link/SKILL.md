@@ -21,6 +21,7 @@ description: 月次スプレッドシート(例「2025年10月」。baito-furiko
 - 前提となるブックは `baito-furikomi-monthly-sheet` スキルで作ったもの(H〜K列に貼り付け済み)。
 
 ## 元データの場所(固定)
+3か所の固定の場所(スプレッドシートの保存先・総合振込データ・銀行データ)は、`baito-furikomi-monthly-sheet` スキルの「固定の場所」に一覧がある。ここで使うのは **総合振込データ** のフォルダ。
 - ルート:`https://drive.google.com/drive/folders/0B2BdMWp9r8K4NWczdFBQT1RJbUk`(フォルダID `0B2BdMWp9r8K4NWczdFBQT1RJbUk`)
 - たどり方:ルート → 「**YYYY年**」フォルダ → 「**N月**」フォルダ → 「**総振承認済**」と書かれたフォルダ → 名前に「**アルバイト**」と入ったPDF。
 - **「総振承認済」のフォルダがなければ、そのN月フォルダの中**にある(2025年10月がそうだった)。サブフォルダ(「10月末」など)の中にもアルバイトのPDFがあるので、`'<N月フォルダID>' in ancestors and title contains 'アルバイト'` で配下全体を探す。
