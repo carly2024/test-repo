@@ -52,6 +52,9 @@ description: 月次スプレッドシート(例「2025年10月」。baito-furiko
 8. 見た目:L列は300px、M列は100px、全セルを折り返し・上下中央にする(`update_spreadsheet` の `repeatCell` と `updateDimensionProperties`)。
 9. 読み戻して確認し、`unmatched` / `ambiguous` / `date_mismatch` を、依頼者に**そのまま**報告する。
 
+## 合うPDFが見つからなかった行
+`unmatched` や `date_mismatch` の行は、L・M列を空のままにして、次に `baito-furikomi-bank-statement-link` スキル(入出金明細フォルダから探して N・O 列に書く)を使う。
+
 ## 照合のきまり
 - 名前の比較:全角・半角、スペースの有無、全角スペースの違いは無視する(NFKC で正規化して空白を除く)。PDFの**登録名と受取人名のどちらか**がJと同じなら合う。
 - 金額の比較:K と PDF の振込金額が同じ数値。
