@@ -120,4 +120,6 @@
 | Expense Line Amount | 科目の金額＋それに対応する仮払消費税（同じ摘要・税区分・インボイスの行） |
 | Expense Tax Code | 課仕 10%＋列H空欄 → `Tax rate 10%`／課仕 10%＋列H「80%控除」→ `Tax rate 7.843%`／対象外・非仕・輸仕 → `Tax rate 0%` |
 
+銀行手数料（振込手数料・EB/FB手数料・WEBビジネス・銀行管理手数料・海外送金手数料など、取引先が空欄のもの）は、引き落とし口座（普通預金の補助科目）の銀行名を Vendor Contact List の表記で Supplier に入れる（例: （株）三井住友銀行、奈良信用金庫、（株）南都銀行、PT Bank Maybank Indonesia Tbk (OP)、（株）りそな銀行）。
+
 どの明細にも対応しない仮払消費税がある Bill は、行を黄色にする。Supplier が決まらないものは空欄にして別リストに出す。
