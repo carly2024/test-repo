@@ -103,3 +103,21 @@
    - 仮払消費税: `1000-2000-3000 Consumption tax receivable (input tax)`
 5. Journal No は `26-<取引No>`、Memo は GL の「請求書」列のリンク、Description は摘要
 6. 要注意科目・QB 候補が複数・口座が見つからない・FA IMPORT 欄に記載あり（取込済みの可能性）は、別シート「要確認」に出す
+
+## Bills フォーマットで作る場合のルール（2026年9月分で確定）
+
+対象: GL 列B（取引日）が対象月のもの。抽出条件は上の「GL から SaaSant 仕訳を作る手順」と同じ。1つの取引No. = 1つの Bill、21科目の行 = 1明細。
+
+| 列 | 入れる値 |
+|---|---|
+| Bill No | `26-<GL取引No>` |
+| Supplier | Vendor Contact List（https://docs.google.com/spreadsheets/d/1G4SJrSGVnWjCfS8Od05yGqirobVt68p3kKOLHdEZeLY/edit）の列A「Supplier」の名前。GL 列F（取引先）か列O（摘要）で確定する。漢字・全角/半角カナ・ひらがな、㈱/株式会社/(株)/カ) などの表記ゆれ、(OP)(EV)(AP) などの付記を無視して照合。"don't use" と "likely duplicative" の付いた名前は使わない |
+| Bill Date | GL 列AH の日付。1つの Bill で日付が複数ある、または「09/30 = 2,950 / 10/04 = 422」「need cutoff」のような文字が入っているものは **Bill ごと除外** して別リストに出す |
+| Memo | GL 列V（請求書リンク）。空欄はそのまま |
+| Global Tax Calculation | すべて `TaxInclusive` |
+| Expense Account | 21科目の QB 科目。候補が複数あるものは行を黄色にする |
+| Expense Description | 摘要（列O）＋半角スペース＋取引No. |
+| Expense Line Amount | 科目の金額＋それに対応する仮払消費税（同じ摘要・税区分・インボイスの行） |
+| Expense Tax Code | 課仕 10%＋列H空欄 → `Tax rate 10%`／課仕 10%＋列H「80%控除」→ `Tax rate 7.843%`／対象外・非仕・輸仕 → `Tax rate 0%` |
+
+どの明細にも対応しない仮払消費税がある Bill は、行を黄色にする。Supplier が決まらないものは空欄にして別リストに出す。
