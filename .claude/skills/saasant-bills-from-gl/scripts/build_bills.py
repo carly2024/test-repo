@@ -21,6 +21,7 @@ DEFAULT = {'租税公課': '7000-1000-2600 Taxes and public duty', '荷造運賃
 BANKS = [('三井住友', '（株）三井住友銀行'), ('奈良信用金庫', '奈良信用金庫'), ('南都', '（株）南都銀行'),
          ('Maybank', 'PT Bank Maybank Indonesia Tbk (OP)'), ('りそな', '（株）りそな銀行'),
          ('京都中央信用', '​京都中央信用金庫'), ('京都銀行', '（株）京都銀行')]
+NOCUT = re.compile(r'not? cutoff needed', re.I)
 HDR = ["Bill No", "Supplier", "Bill Date", "Mailing Address Line 1", "Memo", "Global Tax Calculation",
        "Expense Account", "Expense Description", "Expense Line Amount", "Expense Tax Code"]
 
@@ -117,6 +118,10 @@ def main():
     ap.add_argument('--overrides', help='手動の決定(JSON)。SKILL.md 参照')
     ap.add_argument('--irregular-27', action='store_true',
                     help='2026年9月だけの特例: 取引日=月末かつ相手=未払金なら Bill No 27-, AH の no cutoff needed 行を追加')
+    ap.add_argument('--fy-prefix', action='store_true',
+                    help='Bill No の頭を会計年度にする (10/1〜翌9/30 → 翌年。例 2026/10/1〜2027/9/30 は 27-)')
+    ap.add_argument('--include-no-cutoff', action='store_true',
+                    help='経費の行がすべて AH「日付+no(t) cutoff needed」の Bill を除外せずに入れる')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -135,7 +140,11 @@ def main():
     B, Y = [], []           # 明細行, 黄色にするか
     L = collections.defaultdict(list)
     for x in sorted(match(gl), key=lambda x: (G(x['rows'][0])[1], int(x['no']))):
-        no = x['no']; bn = f'26-{no}'; R = x['rows']
+        no = x['no']; R = x['rows']
+        bn = f'26-{no}'
+        if a.fy_prefix:  # 会計年度 10/1〜翌9/30 → 翌年の下2桁
+            yy, mm = (int(t) for t in G(R[0])[1].split('/')[:2])
+            bn = f'{(yy + (1 if mm >= 10 else 0)) % 100:02d}-{no}'
         if no in done or not G(R[0])[1].startswith(pre) or bn in drop:
             continue
         aj = [W(i)[14].strip() for i in R]
@@ -150,7 +159,7 @@ def main():
         rows_dates = None
         if len(ds) == 1 and None not in ds:
             rows_dates = {i: ds.copy().pop() for i in exp}
-        elif a.irregular_27 and all('no cutoff needed' in W(i)[12].lower() for i in exp):
+        elif (a.irregular_27 or a.include_no_cutoff) and all(NOCUT.search(W(i)[12]) for i in exp):
             rows_dates = {i: pdate(W(i)[12].split('\n')[0]) for i in exp}
         if not rows_dates or None in rows_dates.values():
             L['除外_Bill Date'].append([bn, G(R[0])[1], ' / '.join(sorted(ahs)) or '(空欄)', G(exp[0])[14]]); continue
