@@ -85,6 +85,7 @@ Vendor Contact List は、ユーザーが QB に Vendor を登録するたびに
 - `split_by_line`: 1つの Bill の明細が別々の人への支払い（例：26-8977 の広告宣伝費3人分）。Bill No は同じまま、行ごとに Supplier を決める。
 - `line_supplier`: `{"27-12794": {"藤原": "藤原　徹也 (フジワラ　テツ)"}}` のように、Bill の中で摘要にその文字を含む行だけ Supplier を固定する。
 - `account`: `{"27-9805": "6000-1000-2900 Sport Events Cost"}` のように、QB 科目の候補が複数ある Bill の Expense Account を決める（黄色が消える）。
+- `highlight`: `["27-9805", ...]` 決まったあとも黄色のまま残す Bill。ユーザーは最後に目視で確認したいので、科目を決めた Bill は黄色を消さずに残す（2026年10月の指示）。消すのはユーザーに言われてから。
 - `drop`: ユーザーが「表から削除」と言ったもの（例：ダーツ大会アルバイト23人分、対応のない仮払消費税だけの Bill）。
 
 ## AH「no cutoff needed」（`--include-no-cutoff`）
