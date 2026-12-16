@@ -1,0 +1,85 @@
+---
+name: bills-gl-check
+description: QuickBooks取込用のBillsタブ(例「Bills_2026-07」「Bills_2026-08」)の各行を、GL(総勘定元帳)・Vendor Contact List・MF勘定科目_担当割り振り表と照合し、Bill No・Supplier・Bill Date・Expense Account・Expense Description・Expense Line Amount・Expense Tax Code の7項目について、合わない行を項目ごとにリストアップする。「Billsタブをチェックして」「BillsをGLと照合して」「前回と同じ確認をして」などの依頼で使う。参照先の場所と、照合のきまり(Tax Codeの4パターンなど)を定めている。
+---
+
+# BillsタブのGL照合チェック
+
+## 何をするか
+Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を、GLなどと照合する。合わない行は**項目ごとに分けて**リストアップする(まずBill Dateだけで合わないもの、次にSupplierだけで合わないもの、…)。
+- 不明点があれば、**1つずつ**質問する。
+- シートは読むだけにする。ハイライトや修正は、依頼されたときだけ行う(下記「依頼があったときの作業」)。
+
+## 参照先(固定)
+| 名前 | リンク | 使う列 |
+|---|---|---|
+| GL 5月 | https://docs.google.com/spreadsheets/d/1AmmIhJFZEVT53D-XeFnWKSDd-f5IGPWV1UWjBmeKYMU/edit | |
+| GL 6月 | https://docs.google.com/spreadsheets/d/1zZUk5fn0EDTywn9ehfeRJE3X1gQA6XBMjLI5hr0KfNE/edit | |
+| GL 7〜9月 | https://docs.google.com/spreadsheets/d/1OuMrIRrDtN0iSP83MS73YuyiG0JpFeS3fN_nbbLf8iU/edit | タブ「★総勘定元帳_YYYYMMDD」 |
+| GL 10月 | https://docs.google.com/spreadsheets/d/1_8nHM9QT0Rcv_MLuEBGOxG_NpSnQAVDuAFujoUjwsg8/edit | |
+| Vendor Contact List | https://docs.google.com/spreadsheets/d/1G4SJrSGVnWjCfS8Od05yGqirobVt68p3kKOLHdEZeLY/edit | Sheet1の見出し「Supplier」の列(実際は**列A**。依頼文では「列B」と書かれることがある) |
+| MF勘定科目_担当割り振り表 | https://docs.google.com/spreadsheets/d/1c-Czzmi4IdiV3IqolaveDzGoqpL5YAz2-rvuIe0AxBg/edit | タブ「担当割り振り」の列B(MF Account)・列C(QB account) |
+| Billsブック(2026年の例) | https://docs.google.com/spreadsheets/d/12gwyRWTFh6bTbQpHiCUMRq4Fy34GZ2XS-jnqGG9TJUk/edit | タブ「Bills_YYYY-MM」 |
+
+- Billsタブの月に合わせて、GLのブックを選ぶ(7月・8月のBillsなら「GL 7〜9月」)。GLのブック名やタブ名が更新されていることがあるので、`get_spreadsheet`(`fields: ["sheets.properties"]`)でタブを確かめる。
+- GLの列:A=取引No、B=取引日、C=勘定科目、G=税区分、H=インボイス、O=摘要、P=借方金額、Q=貸方金額、AH=日付(Bill Dateの照合先)。
+
+## 確認するところ(7項目)
+| 項目 | 合っている条件 |
+|---|---|
+| Bill No | 「26-」+GLの取引No(列A)の形で、GLにその取引Noがある |
+| Supplier | Vendor Contact Listの「Supplier」列にある(完全一致) |
+| Bill Date | 対応するGLの費用行の**列AH**の日付と同じ(`2026/07/31` と `2026/7/31` は同じとみなす) |
+| Expense Account | 「担当割り振り」の**列C**にその科目がある。さらに、その行の**列B**がGLの**列C**(勘定科目)と同じ。列Cのセルは複数行に分かれていて、同じ科目が複数の行にある(例:7000-1000-4000は支払手数料にも租税公課にもある)ので、どれか1行で合えばよい |
+| Expense Description | GLの**列O(摘要)+改行+半角スペース+取引No**(例:`…7月分` + `\n 3229`) |
+| Expense Line Amount | Bill Noごとの合計が、GLの同じ取引Noの**未払金(または預金)**の額と同じ |
+| Expense Tax Code | 下の4パターンのとおり |
+
+### Expense Tax Code の4パターン(依頼者に確認済み)
+| GL 列G(税区分) | GL 列H | Bills の Tax Code |
+|---|---|---|
+| 課仕 10% | (空欄) | Tax rate 10% |
+| 課仕 10% | 80%控除 | Tax rate 7.843% |
+| 対象外 | | Tax rate 0% |
+| 非仕 | | Tax rate 0% |
+
+- 7.843% または 6.299% のときは、GLの列Hに必ず「80%控除」がある(6.299%は (軽)8% の80%控除)。
+- この4パターン(と6.299%)にない税区分が出たら、勝手に判定せず依頼者に聞く。
+
+## Billsの行とGLの行の対応づけ
+- 1つのBill Noに複数行あるときは、GLの同じ取引Noのうち、**列AHに日付が入った費用行**(仮払消費税・未払金・預金以外)と1行ずつ対応させる。摘要(列O)が同じ行を優先する。
+- Billの1行の金額は「GLの費用行の金額+その消費税(仮払消費税の行)」になっている。
+
+## 金額が合わないときの、よくある理由(報告にそえる)
+- **材料仕入などの行(列AHが空欄)が、もともとBillsの対象外**。送料だけがBillになっている取引に多い(野口れんこん、ニハゼ、Japan Sheep Trade、HIT MATE、えこりん村など)。これは毎月出る、想定内の差。
+- **列AHが別の日付の行がBillにない**(例:アンドパッドの月額利用料、列AH=2027/5/10)。
+- **インボイス調整金**で未払金が減っている(仮払消費税の貸方。例:EV紹介料の個人)。
+- 理由ごとに分けて報告する。依頼者が直したら、該当の行だけをもう一度照合する。
+
+## 手順
+1. 依頼から、Billsブックと対象タブを確認する。タブの月に合うGLのブックとタブを決める。
+2. データを読む。GLは約8万行あるので、列を分けて読む(結果はファイルに保存される)。
+   - GL:`A1:J80000`、`O1:Q80000`、`AH1:AH80000` を `get_values` で1つずつ読む。
+   - Bills:`get_spreadsheet`(`includeGridData: true`、`ranges: ["Bills_YYYY-MM!A1:J1000", …]`、`fields: ["sheets.properties.title", "sheets.data.startRow", "sheets.data.rowData.values.formattedValue"]`)で読む。複数タブを1つのファイルにまとめて読める。
+   - Vendor Contact List:`Sheet1!A1:B5000` を `get_values` で読む。
+   - 担当割り振り:`担当割り振り!A1:C998` を `get_spreadsheet`(`includeGridData: true`)で読む。
+   - 結果が画面に直接返ってきた(ファイルに保存されなかった)ときは、自分で打ち直さない。`get_spreadsheet` の `includeGridData` で読み直すと、大きい結果になってファイルに保存される。
+3. 照合する:
+   ```
+   python3 -I scripts/check_bills.py \
+     --gl-aj <GL A:J のファイル> --gl-oq <GL O:Q のファイル> --gl-ah <GL AH のファイル> \
+     --bills <Bills のファイル> --tabs Bills_2026-07,Bills_2026-08 \
+     --vendors <Vendor のファイル> --accounts <担当割り振り のファイル> --text
+   ```
+   `--text` を外すとJSONで出る。項目ごとに不一致の行(タブ・行番号・Bill No・GLの行番号・値)が並ぶ。
+4. 項目ごとに、表にして報告する。
+   - **件数0の項目も「0件」と書く。**
+   - `ExpenseDescription_空白のみ` は、GLの摘要の末尾のスペースや改行がBillsで消えているだけのもの。エラーとは**別枠**で件数と例を伝え、エラー扱いにするか依頼者に聞く。
+   - `ExpenseLineAmount` は、`why`(差額の理由)で分けて報告する。
+   - `ExpenseTaxCode` で「4パターンにない税区分」が出たら、依頼者に聞く。
+5. 不明点は1つずつ質問する。
+
+## 依頼があったときの作業
+- **オレンジのハイライト**:Billsタブの該当行の列A〜Jに、`update_spreadsheet` の `repeatCell` で背景色 `{"red":1,"green":0.6,"blue":0}` を付ける。外すときは `cell: {"userEnteredFormat": {}}`、`fields: "userEnteredFormat.backgroundColorStyle"`。オレンジはイレギュラーな対応で、ふだんは付けない。依頼者が自分で外すこともある。
+- **体裁の修正**(例:Expense Descriptionの `\n3229` を `\n 3229` にする):`update_values` で、そのセルだけを書き直す。
+- 書いたあとは必ず読み直して、値・色が意図どおりか確かめてから報告する。行を追加・削除すると行番号がずれるので、書く前にA列を読んで行番号を確かめる。
