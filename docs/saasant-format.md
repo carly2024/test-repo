@@ -44,33 +44,39 @@
 - **Employee**: Title, First/Middle/Last Name, Suffix, Display Name As, Print On Check As, Address Line 1〜3, City, Postal Code, Country, Country SubDivision Code, TSN, Employee No, Email, Phone, Mobile, Billable Time, Billing Rate, Gender, Hired Date, Released Date, Birth Date
 - **Deposits**: Deposit No, Date, Deposit To Account, Received From, Global Tax Calculation, Line Account, Line Description, Line Payment Method, Line Ref No, Line Amount, Line Class, Line Tax Code, Line Tax Applicable On, Memo, Cash back goes to, Cash back memo, Cash back amount, Location, Currency Code, Exchange Rate, Linked Transaction Type, Linked Transaction Number
 
-## SaaSant で入力する勘定科目（この21科目を使う）
+## SaaSant で入力する勘定科目（21科目）
 
-コード・英語名は `Journal Entries_2026-10` タブで実際に使われているもの。「未確認」は、まだ実績がなくコードを確認していない科目（推測で埋めないこと）。
+出典: 「MF勘定科目_担当割り振り表」 https://docs.google.com/spreadsheets/d/1c-Czzmi4IdiV3IqolaveDzGoqpL5YAz2-rvuIe0AxBg/edit
+→ `担当割り振り` タブで E列「Transaction Type」が **④ Other expenses** のもの。ただし **「未払金」「その他未払金」は除く**。
+（担当: FA Owner = YS、10FF Owner = Louisa、候補 Louisa, Carly）
 
-| # | 勘定科目 | SaaSant の Account 表記 |
-|---|---|---|
-| 1 | 備品・消耗品費 | `7000-1000-1300 Consumable expense` |
-| 2 | 保険料 | 未確認 |
-| 3 | 会議費 | `7000-1000-3300 Conference expense` |
-| 4 | 雑損失 | 未確認 |
-| 5 | 支払手数料 | 未確認 |
-| 6 | 通信費 | `7000-1000-3000 Telecommunication` |
-| 7 | 水道光熱費 | 未確認 |
-| 8 | 広告宣伝費 | `7000-1000-2700 Advertising expense` |
-| 9 | 旅費交通費 | `7000-1000-2900 Travelling expense` |
-| 10 | 租税公課 | 未確認 |
-| 11 | 車両費 | `7000-1000-1400 Vehicle costs` |
-| 12 | 荷造運賃 | `7000-1000-2800 Shipping and handling` |
-| 13 | 衛生費 | 未確認 |
-| 14 | 諸会費 | `7000-1000-2000 Membership expense` |
-| 15 | イベント費 | 未確認 |
-| 16 | 福利厚生費 | 未確認 |
-| 17 | 雑費 | `7000-1000-3900 Miscelleneous expense`（綴りは QuickBooks 側のまま） |
-| 18 | 接待交際費 | `7000-1000-4300 Entertainment fee` |
-| 19 | 研修採用費 | 未確認 |
-| 20 | 修繕費 | 未確認 |
-| 21 | 新聞図書費 | 未確認 |
+| 表No. | MF 勘定科目 | QB（SaaSant の Account 表記） | 備考（表で併用されている QB 科目） |
+|---|---|---|---|
+| 3 | 備品・消耗品費 | `7000-1000-1300 Consumable expense` | |
+| 6 | 保険料 | `7000-1000-2500 Insurance fee` | |
+| 7 | 会議費 | `7000-1000-3300 Conference expense` | |
+| 14 | 雑損失 | `8000-3000-1100 Other losses` | |
+| 23 | 支払手数料 | `7000-1000-4000 Other charges` | |
+| 27 | 通信費 | `7000-1000-3000 Telecommunication` | |
+| 28 | 水道光熱費 | `7000-1000-1200 Water and utility costs` | |
+| 30 | 広告宣伝費 | `7000-1000-2700 Advertising expense` | |
+| 31 | 旅費交通費 | `7000-1000-2900 Travelling expense` | |
+| 35 | 租税公課 | `7000-1000-2600 Taxes and public duty` | 内容により `7000-1000-2700 Advertising expense` / `7000-1000-4000 Other charges` |
+| 38 | 車両費 | `7000-1000-1400 Vehicle costs` | |
+| 39 | 荷造運賃 | `7000-1000-2800 Shipping and handling` | EV の中国側輸出諸費用は `6000-1000-1703 Import charges - EV` |
+| 45 | 衛生費 | `7000-1000-3200 Cleaning fee` | |
+| 47 | 諸会費 | `7000-1000-2000 Membership expense` | |
+| 48 | イベント費 | `7000-1000-3700 Event hosting fee` | スポーツイベントは `6000-1000-2900 Sport Events Cost` |
+| 52 | 福利厚生費 | `7000-1000-1700 Welfare expense` | |
+| 55 | 雑費 | `7000-1000-3900 Miscelleneous expense` | 綴りは QB 側のまま |
+| 56 | 接待交際費 | `7000-1000-4300 Entertainment fee` | |
+| 59 | 研修採用費 | `7000-1000-2400 Training recruitment fee` | 表では `7000-1000-1200 Water and utility costs` も併記 |
+| 60 | 修繕費 | `7000-1000-2100 Repair costs` | |
+| 97 | 新聞図書費 | `7000-1000-3500 Subscription fee` | |
+
+計上日の考え方（同ファイル `other expenses考え方` タブより）:
+- 利用期間がある請求は期間の最終日で判断して計上月を決める。月をまたぐ場合は日割りで按分（例: 8/17〜10/15 の 4,642円 → 8/17〜9/30 分 4,642×45/60≒3,482、10/1〜10/15 分 4,642×15/60≒1,160）
+- 税金（1期・2期分など）は支払期限ではなく実際に払った日で計上
 
 費用以外で使う科目（参考）:
 - `1000-2000-3000 Consumption tax receivable (input tax)` 仮払消費税
