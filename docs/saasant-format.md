@@ -123,3 +123,5 @@
 銀行手数料（振込手数料・EB/FB手数料・WEBビジネス・銀行管理手数料・海外送金手数料など、取引先が空欄のもの）は、引き落とし口座（普通預金の補助科目）の銀行名を Vendor Contact List の表記で Supplier に入れる（例: （株）三井住友銀行、奈良信用金庫、（株）南都銀行、PT Bank Maybank Indonesia Tbk (OP)、（株）りそな銀行）。
 
 どの明細にも対応しない仮払消費税がある Bill は、行を黄色にする。Supplier が決まらないものは空欄にして別リストに出す。
+
+手順とスクリプトはスキル `.claude/skills/saasant-bills-from-gl/` にまとめてある。Vendor Contact List はユーザーがそのつど最新版を渡す（2026/12時点: https://docs.google.com/spreadsheets/d/1JH0wot68rZnYzX71-6IUsyaenHLQUnDKaYprvqTfb5Y/edit ）。GL列AJ（FA QB ref#）が入っている取引は QB 取込済みなので除外する。
