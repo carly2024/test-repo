@@ -43,14 +43,17 @@ def pdate(s):
     return f"{m.group(1)}/{int(m.group(2)):02d}/{int(m.group(3)):02d}" if m else None
 
 
+# QB の税コード（ユーザーが QB の一覧で確認、2026/12）
+TAXCODES = {('10', ''): 'Tax rate 10%', ('8', ''): 'Tax rate 8%',
+            ('10', '80%控除'): 'Tax rate 7.843%', ('8', '80%控除'): 'Tax rate 6.299%',
+            ('10', '70%控除'): 'Tax rate 6.976%', ('8', '70%控除'): 'Tax rate 5.469%'}
+
+
 def taxcode(g, h):
-    if g == '課仕 10%' and h == '':
-        return 'Tax rate 10%'
-    if g == '課仕 10%' and h == '80%控除':
-        return 'Tax rate 7.843%'
     if g in ('対象外', '非仕') or g.startswith('輸仕'):
         return 'Tax rate 0%'
-    return None
+    m = re.fullmatch(r'課仕\s*(?:\(軽\))?\s*(10|8)%', g.strip())
+    return TAXCODES.get((m.group(1), h.strip())) if m else None
 
 
 def match(gl):
