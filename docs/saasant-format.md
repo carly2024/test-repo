@@ -43,3 +43,37 @@
 - **Vendors**: Display Name As, Title, First/Middle/Last Name, Suffix, Company, Print On Check As, Billing Address Line 1〜3, City, Postal Code, Country, Country Subdivision Code, Notes, Email, Phone, Mobile, Fax, Other, Website, Terms, Opening Balance, Account No, Tax ID, Currency Code
 - **Employee**: Title, First/Middle/Last Name, Suffix, Display Name As, Print On Check As, Address Line 1〜3, City, Postal Code, Country, Country SubDivision Code, TSN, Employee No, Email, Phone, Mobile, Billable Time, Billing Rate, Gender, Hired Date, Released Date, Birth Date
 - **Deposits**: Deposit No, Date, Deposit To Account, Received From, Global Tax Calculation, Line Account, Line Description, Line Payment Method, Line Ref No, Line Amount, Line Class, Line Tax Code, Line Tax Applicable On, Memo, Cash back goes to, Cash back memo, Cash back amount, Location, Currency Code, Exchange Rate, Linked Transaction Type, Linked Transaction Number
+
+## SaaSant で入力する勘定科目（この21科目を使う）
+
+コード・英語名は `Journal Entries_2026-10` タブで実際に使われているもの。「未確認」は、まだ実績がなくコードを確認していない科目（推測で埋めないこと）。
+
+| # | 勘定科目 | SaaSant の Account 表記 |
+|---|---|---|
+| 1 | 備品・消耗品費 | `7000-1000-1300 Consumable expense` |
+| 2 | 保険料 | 未確認 |
+| 3 | 会議費 | `7000-1000-3300 Conference expense` |
+| 4 | 雑損失 | 未確認 |
+| 5 | 支払手数料 | 未確認 |
+| 6 | 通信費 | `7000-1000-3000 Telecommunication` |
+| 7 | 水道光熱費 | 未確認 |
+| 8 | 広告宣伝費 | `7000-1000-2700 Advertising expense` |
+| 9 | 旅費交通費 | `7000-1000-2900 Travelling expense` |
+| 10 | 租税公課 | 未確認 |
+| 11 | 車両費 | `7000-1000-1400 Vehicle costs` |
+| 12 | 荷造運賃 | `7000-1000-2800 Shipping and handling` |
+| 13 | 衛生費 | 未確認 |
+| 14 | 諸会費 | `7000-1000-2000 Membership expense` |
+| 15 | イベント費 | 未確認 |
+| 16 | 福利厚生費 | 未確認 |
+| 17 | 雑費 | `7000-1000-3900 Miscelleneous expense`（綴りは QuickBooks 側のまま） |
+| 18 | 接待交際費 | `7000-1000-4300 Entertainment fee` |
+| 19 | 研修採用費 | 未確認 |
+| 20 | 修繕費 | 未確認 |
+| 21 | 新聞図書費 | 未確認 |
+
+費用以外で使う科目（参考）:
+- `1000-2000-3000 Consumption tax receivable (input tax)` 仮払消費税
+- `1000-5000-3002 Amount due from employee` 従業員立替金
+- `2000-2000-1104 Platinum Business American Express Card` Amex
+- `2000-2000-1105 UC Card` UCカード
