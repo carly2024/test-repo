@@ -229,6 +229,14 @@ def main():
                 L['黄色_仮払消費税'].append([out_bn, G(k)[14], n(G(k)[15]) - n(G(k)[16])])
                 for j in range(len(B)):
                     if B[j][0] == out_bn: Y[j] = True
+    dd = collections.defaultdict(set)
+    for b in B:
+        dd[b[0]].add(b[2])
+    for k, v in dd.items():  # no cutoff needed の行ごとの日付で、1つの Bill に日付が複数できたもの
+        if len(v) > 1:
+            L['確認_Bill Date複数'].append([k, ' / '.join(sorted(v))])
+            for j in range(len(B)):
+                if B[j][0] == k: Y[j] = True
     bad = sorted({b[1] for b in B if b[1] and b[1] not in vnames})
     if bad:
         L['確認_Supplier名がリストにない'] = [[s] for s in bad]
