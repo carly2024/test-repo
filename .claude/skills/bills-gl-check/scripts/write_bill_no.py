@@ -8,12 +8,16 @@
   --gl-ahaj GL AH1:AJ<最終行> (AH=日付, AJ=FA QB ref#)
   --sheet-id GL タブの sheetId(数値)
   --plan   対象行を書き出すファイル(JSON: {"行番号": "26-xxxx"})
-  --requests update_spreadsheet に渡す requests を書き出すファイル
+  --requests update_spreadsheet に渡す requests を書き出すファイル(repeatCell。GLによっては効かない)
+  --values  update_values で書くための範囲と値を書き出すファイル(JSON: [{"range": "AJ5121:AJ5138", "values": [...]}])
+            値のない行は null(update_values は null のセルを飛ばすので、既存の値は消えない)
   --verify 書き込み後に読み直した AJ1:AJ<最終行> のファイル(指定すると照合だけする)
 
 きまり(依頼者に確認済み):
   - 取引No が同じ GL の行のうち、費用の行・未払金の行・仮払消費税の行に書く。
   - 材料仕入の行と、その消費税の行(摘要が同じ仮払消費税の行)には書かない。
+  - 預金払いの取引の、普通預金・現金など預金・現金の行には書かない。
+  - Bill No の頭は 26- でも 27- でもよい(数字2桁+ハイフン+取引No)。
   - 列AJ に「Team Louisa☆」など別の値があっても上書きする。
 """
 import argparse, collections, json, re, sys
@@ -31,6 +35,7 @@ def cell(l, i, k):
     return l[i - 1][k] if i - 1 < len(l) and len(l[i - 1]) > k and l[i - 1][k] is not None else ''
 
 
+CASH = ('現金', '小口現金')
 norm = lambda s: re.sub(r'\s+', '', s or '')
 
 
@@ -38,7 +43,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--bills'); ap.add_argument('--gl-ac'); ap.add_argument('--gl-o'); ap.add_argument('--gl-ahaj')
     ap.add_argument('--sheet-id', type=int); ap.add_argument('--plan'); ap.add_argument('--requests')
-    ap.add_argument('--verify')
+    ap.add_argument('--verify'); ap.add_argument('--values')
     a = ap.parse_args()
 
     if a.verify:
@@ -62,9 +67,9 @@ def main():
     for i in range(2, len(ac) + 1):
         if cell(ac, i, 0):
             by[str(cell(ac, i, 0)).strip()].append(i)
-    bad_fmt = [x for x in nos if not re.fullmatch(r'26-\d+', x)]
-    missing = [x for x in nos if not re.fullmatch(r'26-\d+', x) or not by.get(x[3:])]
-    plan, skipped, kinds, dates, no_ah = {}, [], collections.Counter(), collections.Counter(), []
+    bad_fmt = [x for x in nos if not re.fullmatch(r'\d\d-\d+', x)]
+    missing = [x for x in nos if not re.fullmatch(r'\d\d-\d+', x) or not by.get(x[3:])]
+    plan, skipped, cash, kinds, dates, no_ah = {}, [], [], collections.Counter(), collections.Counter(), []
     for no in nos:
         if no in missing:
             continue
@@ -76,6 +81,9 @@ def main():
             if c == '材料仕入' or (c == '仮払消費税' and norm(cell(oo, r, 0)) in mat_o):
                 skipped.append((no, r, c))
                 continue
+            if c in CASH or '預金' in c:
+                cash.append((no, r, c))
+                continue
             if c not in ('未払金', '仮払消費税') and not cell(hj, r, 0):
                 no_ah.append((no, r, c))
             plan[r] = no
@@ -85,11 +93,12 @@ def main():
     bill_lines = sum(1 for r in bills[1:] if r and str(r[0]).strip())
 
     print(f'Billの行 {bill_lines} / Bill No {len(nos)}件')
-    print('形式が「26-数字」でないBill No:', bad_fmt)
+    print('形式が「数字2桁-取引No」でないBill No:', bad_fmt)
     print('GLに取引Noがない:', missing)
     print('対象行の取引日:', dict(dates))
     print(f'書く行 {len(plan)}:', dict(kinds), f'(費用の行がBillの行数 {bill_lines} と同じか確認)')
     print('書かない行(材料仕入とその消費税):', skipped)
+    print(f'書かない行(預金・現金) {len(cash)}行:', collections.Counter(c for _, _, c in cash))
     print('列AHが空欄の費用行(要確認):', no_ah)
     print(f'すでに同じ値: {same}行 / 別の値が入っていて上書きする行: {len(existing)}', collections.Counter(v for _, _, v in existing))
     print('上書きする行:', existing)
@@ -106,8 +115,17 @@ def main():
                                     'cell': {'userEnteredValue': {'stringValue': plan[rs[i]]}},
                                     'fields': 'userEnteredValue'}})
         i = j + 1
-    json.dump(reqs, open(a.requests, 'w'), ensure_ascii=False)
-    print(f'requests {len(reqs)}件を {a.requests} に書いた')
+    if a.requests:
+        json.dump(reqs, open(a.requests, 'w'), ensure_ascii=False)
+        print(f'requests {len(reqs)}件を {a.requests} に書いた')
+    if a.values:  # 間が40行より空いたら分ける
+        groups = [[rs[0]]]
+        for r in rs[1:]:
+            (groups.append([r]) if r - groups[-1][-1] > 40 else groups[-1].append(r))
+        out = [{'range': f'AJ{g[0]}:AJ{g[-1]}',
+                'values': [[plan[r]] if r in plan else [None] for r in range(g[0], g[-1] + 1)]} for g in groups]
+        json.dump(out, open(a.values, 'w'), ensure_ascii=False)
+        print(f'update_values {len(out)}回分を {a.values} に書いた')
 
 
 if __name__ == '__main__':

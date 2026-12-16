@@ -16,7 +16,7 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 | GL 5月 | https://docs.google.com/spreadsheets/d/1AmmIhJFZEVT53D-XeFnWKSDd-f5IGPWV1UWjBmeKYMU/edit | |
 | GL 6月 | https://docs.google.com/spreadsheets/d/1zZUk5fn0EDTywn9ehfeRJE3X1gQA6XBMjLI5hr0KfNE/edit | |
 | GL 7〜9月 | https://docs.google.com/spreadsheets/d/1OuMrIRrDtN0iSP83MS73YuyiG0JpFeS3fN_nbbLf8iU/edit | タブ「★総勘定元帳_YYYYMMDD」 |
-| GL 10月 | https://docs.google.com/spreadsheets/d/1_8nHM9QT0Rcv_MLuEBGOxG_NpSnQAVDuAFujoUjwsg8/edit | |
+| GL 10月 | https://docs.google.com/spreadsheets/d/1_8nHM9QT0Rcv_MLuEBGOxG_NpSnQAVDuAFujoUjwsg8/edit | タブ「総勘定元帳_20261211_1428」(sheetId `1109977570`)。列AHは「請求書/摘要確認」で、日付のあとに改行+`not cutoff needed` などのメモが付くことがある |
 | Vendor Contact List | https://docs.google.com/spreadsheets/d/1G4SJrSGVnWjCfS8Od05yGqirobVt68p3kKOLHdEZeLY/edit | Sheet1の見出し「Supplier」の列(実際は**列A**。依頼文では「列B」と書かれることがある) |
 | MF勘定科目_担当割り振り表 | https://docs.google.com/spreadsheets/d/1c-Czzmi4IdiV3IqolaveDzGoqpL5YAz2-rvuIe0AxBg/edit | タブ「担当割り振り」の列B(MF Account)・列C(QB account) |
 | Billsブック(2026年の例) | https://docs.google.com/spreadsheets/d/12gwyRWTFh6bTbQpHiCUMRq4Fy34GZ2XS-jnqGG9TJUk/edit | タブ「Bills_YYYY-MM」 |
@@ -87,13 +87,15 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 ## Bill No を GL の列AJに書き込む
 「このデータの列A(Bill No)をGLのAJ列に書き込んで」という依頼のとき。Billsのデータは、SaasAntのテンプレート(例「SaasAnt_Excel_Transactions_Global_Template-Simple (5) Jul2026」、タブ「Bills_2026-07」)で届くことが多い。
 
-### きまり(依頼者に確認済み。2026年7月分・8月分で実施)
+### きまり(依頼者に確認済み。2026年7月分〜10月分で実施)
 - GLの列AJ「FA QB ref#」に、Bill No を**そのままの形**(例 `26-5841`)で書く。列AJの既存の値(`26-310` など)と同じ形。
 - 書く行:取引No(Bill No の `26-` の後ろ)が同じGLの行のうち
   - 費用の行(Billの各行に対応する行。列AHに日付がある)
   - 列Cが**未払金**の行
   - 列Cが**仮払消費税**の行
-- **書かない行**:列Cが**材料仕入**の行と、**その消費税の行**(摘要=列Oが材料仕入の行と同じ仮払消費税の行)。
+- **書かない行**:
+  - 列Cが**材料仕入**の行と、**その消費税の行**(摘要=列Oが材料仕入の行と同じ仮払消費税の行)。
+  - **預金払いの取引の、普通預金・現金の行**(2026年10月分で確認)。銀行手数料など、未払金を通さず預金から直接払った取引は未払金の行がなく、代わりに普通預金の行がある。そこには書かず、費用と仮払消費税の行だけに書く。同じ取引Noに関係のない入金の行(例:27-8879のソファ生駒の売上金入金)が入っていることもある。
 - 列AJに「**Team Louisa☆**」が入っていても、**上書きしてよい**。それ以外の値(別のBill Noなど)が入っていたら、書く前に依頼者に聞く。
 - 書き込み前に、対象・件数・上書きする行を確認する。上のきまりで判断できない新しいケース(GLに取引Noがない、列AHが空欄の費用行がある、費用の行の数がBillの行数と合わない、など)が出たら、書く前に1つずつ聞く。きまりどおりなら、そのまま書いてよい。
 
@@ -110,10 +112,11 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
      --sheet-id <GLのsheetId> --plan plan.json --requests requests.json
    ```
    件数・書かない行・上書きする行・要確認の行が表示される。きまりから外れるものがあれば、ここで依頼者に聞く。
-4. `requests.json` の中身を、そのまま `update_spreadsheet` の `requests` に渡す(連続する行をまとめた `repeatCell`。1回の呼び出しで全部書ける)。
+4. **`update_values` で書く**。スクリプトに `--values values.json` を付けると、書く範囲と値が出る(間が40行以上空くところで分けてある)。各要素の `range` の頭にGLのタブ名を付け(例 `総勘定元帳_20261211_1428!AJ5121:AJ5138`)、`values` をそのまま渡す。値のない行は `null` で、`update_values` は `null` のセルを飛ばすので既存の値は消えない(結果の `updatedCells` が、その範囲で書く行数と同じになる)。
+   - `update_spreadsheet` の `repeatCell`(`--requests` で作るもの)は、7〜9月のGLでは効いたが、**10月のGLでは「success」と返るのに何も書き込まれなかった**。`repeatCell` を使うのは、少ない行で試して読み直し、書けたと確かめてからにする。
 5. `AJ1:AJ40000` を読み直して照合する:
    ```
    python3 -I scripts/write_bill_no.py --plan plan.json --verify <読み直したAJ> --gl-ahaj <書く前のAH:AJ>
    ```
    「対象の全行が一致」「対象外で値が変わった行が0」を確かめてから報告する。
-6. 報告:書いた行数(費用・未払金・仮払消費税の内訳)、上書きした「Team Louisa☆」の行数、書かなかった行(材料仕入とその消費税)の一覧。
+6. 報告:書いた行数(費用・未払金・仮払消費税の内訳)、上書きした「Team Louisa☆」の行数、書かなかった行(材料仕入とその消費税、預金・現金の行)の件数。
