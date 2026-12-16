@@ -184,7 +184,7 @@ def main():
             if not sup:
                 L['未確定_Supplier'].append([bn, ' / '.join(sorted({G(i)[5] for i in exp if G(i)[5]})) or '(取引先空欄)',
                                              G(exp[0])[14], ' / '.join(sorted(c))[:300] or '(候補なし)'])
-        memo = re.sub(r'\?usp=\w+', '', next((W(i)[0].strip() for i in R if W(i)[0].startswith('http')), ''))
+        memo = re.sub(r'\?usp=\w+', '', next((' '.join(W(i)[0].split()) for i in R if W(i)[0].startswith('http')), ''))
         if not memo:
             L['空欄_Memo'].append([bn, G(exp[0])[14]])
         rename = a.irregular_27 and G(R[0])[1] == pre + str(31 if int(m) in (1,3,5,7,8,10,12) else 30 if int(m) != 2 else 28) \
