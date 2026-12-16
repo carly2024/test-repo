@@ -21,6 +21,7 @@ DEFAULT = {'租税公課': '7000-1000-2600 Taxes and public duty', '荷造運賃
 BANKS = [('三井住友', '（株）三井住友銀行'), ('奈良信用金庫', '奈良信用金庫'), ('南都', '（株）南都銀行'),
          ('Maybank', 'PT Bank Maybank Indonesia Tbk (OP)'), ('りそな', '（株）りそな銀行'),
          ('京都中央信用', '​京都中央信用金庫'), ('京都銀行', '（株）京都銀行')]
+BANKFEE = re.compile(r'手数料|FB基本|EBサービス|WEBビジネス|Admin|残高証明|ATM|印紙|テスウリヨウ')
 NOCUT = re.compile(r'not? cutoff needed', re.I)
 HDR = ["Bill No", "Supplier", "Bill Date", "Mailing Address Line 1", "Memo", "Global Tax Calculation",
        "Expense Account", "Expense Description", "Expense Line Amount", "Expense Tax Code"]
@@ -170,8 +171,13 @@ def main():
         if not rows_dates or None in rows_dates.values():
             L['除外_Bill Date'].append([bn, G(R[0])[1], ' / '.join(sorted(ahs)) or '(空欄)', G(exp[0])[14]]); continue
         # Supplier
+        bankfee = (not any(G(i)[5] for i in exp) and all(G(i)[2] in ('支払手数料', '租税公課') for i in exp)
+                   and all(BANKFEE.search(G(i)[14]) and '紹介' not in G(i)[14] for i in exp))
+        bank = next((v for k, v in BANKS if k in next((G(i)[3] for i in R if G(i)[2] == '普通預金'), '')), '')
         if bn in ov_sup:
             sup = ov_sup[bn]
+        elif bankfee and bank:
+            sup = bank  # 銀行手数料: 引き落とし口座の銀行
         elif bn in split:
             sup = None  # 明細行ごとに決める
         else:
@@ -180,9 +186,6 @@ def main():
             c = set.intersection(*nz) if nz else set()
             c = c or set().union(*per)
             sup = c.pop() if len(c) == 1 else ''
-            if not sup and not any(G(i)[5] for i in exp):
-                bank = next((G(i)[3] for i in R if G(i)[2] == '普通預金'), '')
-                sup = next((v for k, v in BANKS if k in bank), '')
             if not sup:
                 L['未確定_Supplier'].append([bn, ' / '.join(sorted({G(i)[5] for i in exp if G(i)[5]})) or '(取引先空欄)',
                                              G(exp[0])[14], ' / '.join(sorted(c))[:300] or '(候補なし)'])
