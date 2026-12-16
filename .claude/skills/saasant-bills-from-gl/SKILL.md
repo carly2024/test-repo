@@ -59,7 +59,7 @@ Vendor Contact List は、ユーザーが QB に Vendor を登録するたびに
 - **Bill Date:** GL列AH の日付（`YYYY/MM/DD`）。1つの Bill で日付が複数ある、または「09/30 = 2,950 / 10/04 = 422」「need cutoff」のような文字が入っていれば、その Bill を除外する（`除外_Bill Date`）。ユーザーは「除外でOK、不要」と判断した。
 - **Memo:** GL列V の請求書リンク（`?usp=...` は外す）。空欄はそのまま。
 - **Global Tax Calculation:** すべて `TaxInclusive`。
-- **Expense Account:** Chart of Accounts を「科目＋補助＋部門＋取引先」→「科目＋補助」→「科目」の順に引く。候補が複数なら既定（租税公課→2600、荷造運賃→2800、イベント費→3700、研修採用費→2400）を入れ、行を黄色にして `黄色_Expense Account` に出す。2026年9月はユーザーが既定のままでOKとした。
+- **Expense Account:** Chart of Accounts を「科目＋補助＋部門＋取引先」→「科目＋補助」→「科目」の順に引く。候補が複数なら既定（租税公課→2600、荷造運賃→2800、イベント費→3700、研修採用費→2400）を入れ、行を黄色にして `黄色_Expense Account` に出す。2026年9月はユーザーが既定のままでOKとした。2026年10月は、展示会の出展料・装飾（東京オートサロン、新規事業WEEK）を `6000-1000-2900 Sport Events Cost`、ダーツ大会の施設使用料・運営費を `7000-1000-3700 Event hosting fee` にした。毎回ユーザーに確認する。
 - **Expense Description:** 摘要＋半角スペース＋取引No.。
 - **Expense Line Amount:** 科目の金額＋対応する仮払消費税（摘要・税区分・インボイスが同じ行）。対応する明細がない仮払消費税があれば、その Bill を黄色にして `黄色_仮払消費税` に出す。
 - **Expense Tax Code:** GL列G（税区分）と列H（インボイス）で決める。QB の税コード一覧（ユーザー確認済み）:
@@ -84,6 +84,7 @@ Vendor Contact List は、ユーザーが QB に Vendor を登録するたびに
 - `supplier`: Bill ごとに Supplier を固定する（キーは元の `26-` 番号）。
 - `split_by_line`: 1つの Bill の明細が別々の人への支払い（例：26-8977 の広告宣伝費3人分）。Bill No は同じまま、行ごとに Supplier を決める。
 - `line_supplier`: `{"27-12794": {"藤原": "藤原　徹也 (フジワラ　テツ)"}}` のように、Bill の中で摘要にその文字を含む行だけ Supplier を固定する。
+- `account`: `{"27-9805": "6000-1000-2900 Sport Events Cost"}` のように、QB 科目の候補が複数ある Bill の Expense Account を決める（黄色が消える）。
 - `drop`: ユーザーが「表から削除」と言ったもの（例：ダーツ大会アルバイト23人分、対応のない仮払消費税だけの Bill）。
 
 ## AH「no cutoff needed」（`--include-no-cutoff`）

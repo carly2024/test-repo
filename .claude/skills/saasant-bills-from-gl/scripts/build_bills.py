@@ -134,6 +134,7 @@ def main():
     vnames = {r[0] for r in ven}
     ov = json.load(open(a.overrides, encoding='utf-8')) if a.overrides else {}
     ov_sup, split, drop = ov.get('supplier', {}), set(ov.get('split_by_line', [])), set(ov.get('drop', []))
+    ov_acct = ov.get('account', {})  # {Bill No: QB科目} ユーザーが決めた Expense Account
     ov_line = ov.get('line_supplier', {})  # {Bill No: {摘要に含まれる文字: Supplier}}
     done = set(a.done.split())
     G = lambda i: gl[i - 1] + [''] * 21
@@ -197,6 +198,8 @@ def main():
                 if k not in used and G(k)[14] == r[14] and G(k)[6] == r[6] and G(k)[7] == r[7]:
                     used.add(k); tx = n(G(k)[15]) - n(G(k)[16]); break
             q = qb(r); acct = q[0] if len(q) == 1 else DEFAULT.get(r[2], '')
+            if len(q) != 1 and bn in ov_acct:
+                acct = ov_acct[bn]; q = [acct]
             if len(q) != 1:
                 L['黄色_Expense Account'].append([out_bn, f'{r[2]} {r[5]}', r[14], ' / '.join(q) + ' → ' + acct])
             tc = taxcode(r[6], r[7])
