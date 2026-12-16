@@ -74,6 +74,7 @@ GL の主な列: A 取引No / B 取引日 / C 勘定科目 / D 補助科目 / F 
 ```
 - `supplier`: Bill ごとに Supplier を固定する（キーは元の `26-` 番号）。
 - `split_by_line`: 1つの Bill の明細が別々の人への支払い（例：26-8977 の広告宣伝費3人分）。Bill No は同じまま、行ごとに Supplier を決める。
+- `line_supplier`: `{"27-12794": {"藤原": "藤原　徹也 (フジワラ　テツ)"}}` のように、Bill の中で摘要にその文字を含む行だけ Supplier を固定する。
 - `drop`: ユーザーが「表から削除」と言ったもの（例：ダーツ大会アルバイト23人分、対応のない仮払消費税だけの Bill）。
 
 ## AH「no cutoff needed」（`--include-no-cutoff`）

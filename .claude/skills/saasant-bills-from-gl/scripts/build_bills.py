@@ -134,6 +134,7 @@ def main():
     vnames = {r[0] for r in ven}
     ov = json.load(open(a.overrides, encoding='utf-8')) if a.overrides else {}
     ov_sup, split, drop = ov.get('supplier', {}), set(ov.get('split_by_line', [])), set(ov.get('drop', []))
+    ov_line = ov.get('line_supplier', {})  # {Bill No: {摘要に含まれる文字: Supplier}}
     done = set(a.done.split())
     G = lambda i: gl[i - 1] + [''] * 21
     W = lambda i: (gv[i - 1] if i - 1 < len(gv) else []) + [''] * 17
@@ -202,7 +203,10 @@ def main():
             if not tc:
                 L['確認_Tax Code'].append([out_bn, f'{r[6]} / {r[7] or "(空欄)"}', r[14], amt])
             lsup = sup
-            if sup is None:  # 人ごとに分ける Bill: 行の摘要から1件に決まれば使う
+            fixed = next((v for k, v in ov_line.get(bn, {}).items() if k in r[14]), None)
+            if fixed:
+                lsup = fixed
+            elif sup is None:  # 人ごとに分ける Bill: 行の摘要から1件に決まれば使う
                 c = supplier(SA, SD, r[5] if len({G(j)[5] for j in exp}) == len(exp) else '', r[14])
                 lsup = c[0] if len(c) == 1 else ''
                 if not lsup:
