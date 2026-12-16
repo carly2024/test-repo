@@ -137,7 +137,8 @@ def main():
     ov_sup, split, drop = ov.get('supplier', {}), set(ov.get('split_by_line', [])), set(ov.get('drop', []))
     ov_acct = ov.get('account', {})  # {Bill No: QB科目} ユーザーが決めた Expense Account
     ov_line = ov.get('line_supplier', {})
-    ov_hl = set(ov.get('highlight', []))  # 最後に目視で確認したい Bill（黄色のまま残す）  # {Bill No: {摘要に含まれる文字: Supplier}}
+    ov_hl = set(ov.get('highlight', []))
+    ov_date = ov.get('bill_date', {})  # {Bill No: 'YYYY/MM/DD'} ユーザーが決めた Bill Date  # 最後に目視で確認したい Bill（黄色のまま残す）  # {Bill No: {摘要に含まれる文字: Supplier}}
     done = set(a.done.split())
     G = lambda i: gl[i - 1] + [''] * 21
     W = lambda i: (gv[i - 1] if i - 1 < len(gv) else []) + [''] * 17
@@ -221,7 +222,7 @@ def main():
                 lsup = c[0] if len(c) == 1 else ''
                 if not lsup:
                     L['未確定_Supplier'].append([out_bn, r[5] or '(取引先空欄)', r[14], ' / '.join(c) or '(候補なし)'])
-            B.append([out_bn, lsup, rows_dates[i], '', memo, 'TaxInclusive', acct, f'{r[14].strip()} {no}', amt + tx, tc or ''])
+            B.append([out_bn, lsup, ov_date.get(bn, rows_dates[i]), '', memo, 'TaxInclusive', acct, f'{r[14].strip()} {no}', amt + tx, tc or ''])
             Y.append(len(q) != 1 or bn in ov_hl)
         for k in tax:
             if k not in used:
