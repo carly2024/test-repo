@@ -237,6 +237,15 @@ def main():
             L['確認_Bill Date複数'].append([k, ' / '.join(sorted(v))])
             for j in range(len(B)):
                 if B[j][0] == k: Y[j] = True
+    tot = collections.Counter()
+    for b in B:
+        tot[b[0]] += b[8]
+    for k, v in tot.items():  # マイナスの Bill（返金など）は SaaSant の Bill で取り込めない可能性
+        if v <= 0:
+            L['確認_マイナス金額'].append([k, v])
+    for b in B:  # 対象月から大きく離れた Bill Date（AH の入力ミスの可能性）
+        if b[2] and abs((int(b[2][:4]) * 12 + int(b[2][5:7])) - (int(y) * 12 + int(m))) > 6:
+            L['確認_Bill Date離れている'].append([b[0], b[2]])
     bad = sorted({b[1] for b in B if b[1] and b[1] not in vnames})
     if bad:
         L['確認_Supplier名がリストにない'] = [[s] for s in bad]
