@@ -84,7 +84,8 @@ Vendor Contact List は、ユーザーが QB に Vendor を登録するたびに
 - `supplier`: Bill ごとに Supplier を固定する（キーは元の `26-` 番号）。
 - `split_by_line`: 1つの Bill の明細が別々の人への支払い（例：26-8977 の広告宣伝費3人分）。Bill No は同じまま、行ごとに Supplier を決める。
 - `line_supplier`: `{"27-12794": {"藤原": "藤原　徹也 (フジワラ　テツ)"}}` のように、Bill の中で摘要にその文字を含む行だけ Supplier を固定する。
-- `account`: `{"27-9805": "6000-1000-2900 Sport Events Cost"}` のように、QB 科目の候補が複数ある Bill の Expense Account を決める（黄色が消える）。
+- `account`: `{"27-9805": "6000-1000-2900 Sport Events Cost"}` のように Bill の Expense Account を決める（Bill の全行）。行の MF 科目ごとに変えるときは `{"27-9187": {"荷造運賃": "6000-1000-1703 Import charges - EV"}}`（同じ Bill の支払手数料の行などは変えない）。
+  - 2026年10月の判断：EV の中国側輸出諸費用（SHANGHAI LIFAN、GUANGDONG SEAYOND）→ `6000-1000-1703 Import charges - EV`。日本側の輸入通関料（TW国際物流）→ `7000-1000-2800 Shipping and handling` のまま。
 - `highlight`: `["27-9805", ...]` 決まったあとも黄色のまま残す Bill。ユーザーは最後に目視で確認したいので、科目を決めた Bill は黄色を消さずに残す（2026年10月の指示）。消すのはユーザーに言われてから。
 - `drop`: ユーザーが「表から削除」と言ったもの（例：ダーツ大会アルバイト23人分、対応のない仮払消費税だけの Bill）。
 

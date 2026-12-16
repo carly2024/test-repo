@@ -202,8 +202,11 @@ def main():
                 if k not in used and G(k)[14] == r[14] and G(k)[6] == r[6] and G(k)[7] == r[7]:
                     used.add(k); tx = n(G(k)[15]) - n(G(k)[16]); break
             q = qb(r); acct = q[0] if len(q) == 1 else DEFAULT.get(r[2], '')
-            if len(q) != 1 and bn in ov_acct:
-                acct = ov_acct[bn]; q = [acct]
+            oa = ov_acct.get(bn)
+            if isinstance(oa, dict):  # {MF科目: QB科目} その科目の行だけ変える
+                oa = oa.get(r[2])
+            if oa:
+                acct = oa; q = [acct]
             if len(q) != 1:
                 L['黄色_Expense Account'].append([out_bn, f'{r[2]} {r[5]}', r[14], ' / '.join(q) + ' → ' + acct])
             tc = taxcode(r[6], r[7])
