@@ -88,6 +88,7 @@ def main():
     for a in ('--gl-aj', '--gl-oq', '--gl-ah', '--bills', '--vendors', '--accounts'):
         ap.add_argument(a, required=True)
     ap.add_argument('--tabs', default='')
+    ap.add_argument('--prefix', default='26-', help='Bill No の頭(既定 26-)')
     ap.add_argument('--text', action='store_true')
     a = ap.parse_args()
 
@@ -151,7 +152,7 @@ def main():
         groups.setdefault(L['no'], []).append(L)
 
     for no, Ls in groups.items():
-        m = re.fullmatch(r'26-(\d+)', no)
+        m = re.fullmatch(re.escape(a.prefix) + r'(\d+)', no)
         gid = m.group(1) if m else None
         rows = by.get(gid, []) if gid else []
         exp = [r for r in rows if r['AH'] and r['C'] not in NON_EXPENSE]
@@ -159,14 +160,14 @@ def main():
         for L in Ls:
             where = {'tab': L['tab'], 'row': L['rn'], 'bill_no': no}
             if not gid or not rows:
-                res['BillNo'].append({**where, 'value': no, 'reason': '「26-取引No」の形でない、またはGLにその取引Noがない'})
+                res['BillNo'].append({**where, 'value': no, 'reason': f'「{a.prefix}取引No」の形でない、またはGLにその取引Noがない'})
             if L['sup'] not in suppliers:
                 near = [s for s in suppliers if norm(s) == norm(L['sup'])]
                 res['Supplier'].append({**where, 'value': L['sup'],
                                         'reason': ('空白の違いだけで一致: ' + near[0]) if near else 'Vendor Contact List にない'})
             if not rows:
                 continue
-            base = re.sub(r'\n\s*\d+\s*$', '', L['desc'])
+            base = re.sub(r'\s*' + re.escape(gid) + r'\s*$', '', L['desc'])
             cand = [r for r in exp if r['row'] not in used and norm(r['O']) == norm(base)]
             g = cand[0] if cand else next((r for r in exp if r['row'] not in used), None)
             if not g:
