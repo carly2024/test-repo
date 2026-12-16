@@ -83,3 +83,37 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 - **オレンジのハイライト**:Billsタブの該当行の列A〜Jに、`update_spreadsheet` の `repeatCell` で背景色 `{"red":1,"green":0.6,"blue":0}` を付ける。外すときは `cell: {"userEnteredFormat": {}}`、`fields: "userEnteredFormat.backgroundColorStyle"`。オレンジはイレギュラーな対応で、ふだんは付けない。依頼者が自分で外すこともある。
 - **体裁の修正**(例:Expense Descriptionの `\n3229` を `\n 3229` にする):`update_values` で、そのセルだけを書き直す。
 - 書いたあとは必ず読み直して、値・色が意図どおりか確かめてから報告する。行を追加・削除すると行番号がずれるので、書く前にA列を読んで行番号を確かめる。
+
+## Bill No を GL の列AJに書き込む
+「このデータの列A(Bill No)をGLのAJ列に書き込んで」という依頼のとき。Billsのデータは、SaasAntのテンプレート(例「SaasAnt_Excel_Transactions_Global_Template-Simple (5) Jul2026」、タブ「Bills_2026-07」)で届くことが多い。
+
+### きまり(依頼者に確認済み。2026年7月分・8月分で実施)
+- GLの列AJ「FA QB ref#」に、Bill No を**そのままの形**(例 `26-5841`)で書く。列AJの既存の値(`26-310` など)と同じ形。
+- 書く行:取引No(Bill No の `26-` の後ろ)が同じGLの行のうち
+  - 費用の行(Billの各行に対応する行。列AHに日付がある)
+  - 列Cが**未払金**の行
+  - 列Cが**仮払消費税**の行
+- **書かない行**:列Cが**材料仕入**の行と、**その消費税の行**(摘要=列Oが材料仕入の行と同じ仮払消費税の行)。
+- 列AJに「**Team Louisa☆**」が入っていても、**上書きしてよい**。それ以外の値(別のBill Noなど)が入っていたら、書く前に依頼者に聞く。
+- 書き込み前に、対象・件数・上書きする行を確認する。上のきまりで判断できない新しいケース(GLに取引Noがない、列AHが空欄の費用行がある、費用の行の数がBillの行数と合わない、など)が出たら、書く前に1つずつ聞く。きまりどおりなら、そのまま書いてよい。
+
+### 手順
+1. Billsのデータを読む:`get_spreadsheet`(`includeGridData: true`、`ranges: ["Bills_YYYY-MM!A1:J1000"]`、`fields: ["sheets.data.rowData.values.formattedValue"]`)。
+2. GLを読む(GLのデータはおよそ4万行目まで。行数は `get_spreadsheet` の `gridProperties` ではなく、実際のデータで確かめる):
+   - `★総勘定元帳_YYYYMMDD!A1:C40000`
+   - `★総勘定元帳_YYYYMMDD!O1:O40000`
+   - `★総勘定元帳_YYYYMMDD!AH1:AJ40000`
+   - GLタブの sheetId を `get_spreadsheet`(`fields: ["sheets.properties.sheetId", "sheets.properties.title"]`)で取る(7〜9月のGLは `2131811920`)。
+3. 対象を洗い出し、リクエストを作る:
+   ```
+   python3 -I scripts/write_bill_no.py --bills <Bills> --gl-ac <A:C> --gl-o <O> --gl-ahaj <AH:AJ> \
+     --sheet-id <GLのsheetId> --plan plan.json --requests requests.json
+   ```
+   件数・書かない行・上書きする行・要確認の行が表示される。きまりから外れるものがあれば、ここで依頼者に聞く。
+4. `requests.json` の中身を、そのまま `update_spreadsheet` の `requests` に渡す(連続する行をまとめた `repeatCell`。1回の呼び出しで全部書ける)。
+5. `AJ1:AJ40000` を読み直して照合する:
+   ```
+   python3 -I scripts/write_bill_no.py --plan plan.json --verify <読み直したAJ> --gl-ahaj <書く前のAH:AJ>
+   ```
+   「対象の全行が一致」「対象外で値が変わった行が0」を確かめてから報告する。
+6. 報告:書いた行数(費用・未払金・仮払消費税の内訳)、上書きした「Team Louisa☆」の行数、書かなかった行(材料仕入とその消費税)の一覧。
