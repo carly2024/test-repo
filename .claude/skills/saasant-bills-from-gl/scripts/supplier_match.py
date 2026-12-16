@@ -16,8 +16,8 @@ def norm(s,drop_paren=False):
 def build(ven):
     A=collections.defaultdict(set); D=collections.defaultdict(set)
     for r in ven:
-        r=r+['']*5; nm=r[0].strip()
-        if not nm or "don't use" in nm.lower() or 'duplicative' in nm.lower() or norm(nm) in GENERIC: continue
+        r=r+['']*5; nm=r[0]  # Vendor Contact List の表記そのまま（前後の空白も含む）を Supplier に使う
+        if not nm.strip() or "don't use" in nm.lower() or 'duplicative' in nm.lower() or norm(nm) in GENERIC: continue
         for k in {norm(nm),norm(nm,True)}-{''}: A[k].add(nm)
         for k in {norm(r[3]),norm(r[3],True)}-{''}: D[k].add(nm)
         # 例「㈱Like fit (ライクフィット) (Vendor)」: カッコ内のカナ読みも名前として使う

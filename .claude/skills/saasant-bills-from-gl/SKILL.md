@@ -69,7 +69,7 @@ Vendor Contact List は、ユーザーが QB に Vendor を登録するたびに
   | 課仕 (軽)8% | `Tax rate 8%` | `Tax rate 6.299%` | `Tax rate 5.469%` |
 
   対象外・非仕・輸仕 → `Tax rate 0%`。2026年10月から「70%控除」が出てくる。
-- 最後に、Supplier 名が Vendor Contact List の A列に一字一句あるかを確かめる。
+- 最後に、Supplier 名が Vendor Contact List の A列に一字一句あるかを確かめる。リストの名前に前後の空白（例：「大阪ガス (OP)　」の末尾の全角スペース）があっても、**リストの表記に合わせる**（ユーザー指示）。
 
 ## overrides.json（手動で決めたこと）
 
