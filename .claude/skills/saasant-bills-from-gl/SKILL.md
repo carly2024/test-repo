@@ -13,10 +13,19 @@ description: MFの総勘定元帳(GL)から、QuickBooks へ SaaSant で取り�
 |---|---|---|
 | MF 総勘定元帳 (GL) | `1OuMrIRrDtN0iSP83MS73YuyiG0JpFeS3fN_nbbLf8iU`、タブ `★総勘定元帳_YYYYMMDD`（毎月新しい日付のタブ。最新を使う） | A:U と V:AL |
 | MF勘定科目_担当割り振り表 | `1c-Czzmi4IdiV3IqolaveDzGoqpL5YAz2-rvuIe0AxBg`、タブ `Chart of Accounts` | A:F（MF科目・補助・部門・取引先 → F列 QB科目） |
-| Vendor Contact List | **ユーザーがそのつど最新版を渡す**（ファイル名が「(1)」「(2)」と増えていく）。2026/12時点の最新は `1JH0wot68rZnYzX71-6IUsyaenHLQUnDKaYprvqTfb5Y` | Sheet1 A:F（4行目が見出し、A列=Supplier、D列=Full name） |
+| Vendor Contact List | **毎回ユーザーに最新版のリンクを確認する**（下の「Vendor Contact List の確認」）。QB から出し直すたびに別ファイルになる。参考：2026/12/16 18:16 出力版は `1OrdWMSWCqskBZgKzJoZ6VHiFOtsD8Js055tRW1BAoTo` | A:F（4行目が見出し、A列=Supplier、D列=Full name、最終行に出力日時） |
 | 作成済みカード取引 | SaaSant テンプレート `1rfk-UQ6TCmDPvXnqTuxyM2cUyQJEpHAMt5sTmoBdTP0` の `月次管理_カード` タブの GL取引No. | 除外に使う |
 
 GL の主な列: A 取引No / B 取引日 / C 勘定科目 / D 補助科目 / F 取引先 / G 税区分 / H インボイス(「80%控除」など) / I 相手勘定科目 / O 摘要 / P 借方 / Q 貸方 / V 請求書リンク / AH Bill Date 用の日付（「need cutoff」「no cutoff needed」などの文字が入ることがある） / AJ FA QB ref#（入っていれば QB 取込済み）。
+
+## Vendor Contact List の確認（ユーザー指示・必ず守る）
+
+Vendor Contact List は、ユーザーが QB に Vendor を登録するたびに出し直す。**古いリストで探さないこと。** 次のときは、作業を始める前に「最新の Vendor Contact List はこれでよいですか？」とユーザーにリンクを確認する（前回使ったリンクと、その最終行の出力日時を添える）。
+- 新しい月の Bills を作り始めるとき
+- Supplier が見つからず、探し直すとき
+- ユーザーに QB への Vendor 登録をお願いしたあと（登録が済んだら、新しいリストのリンクをもらう）
+
+受け取ったリストは、最終行の出力日時と、前のリストから増えた名前を見て、新しいかどうかを確かめる。前と同じ内容なら、そのことをユーザーに伝える（QB 登録前に出力した可能性がある）。
 
 ## 手順
 
@@ -24,7 +33,7 @@ GL の主な列: A 取引No / B 取引日 / C 勘定科目 / D 補助科目 / F 
    - GL `A1:U40000` → `gl_au.json`
    - GL `V1:AL40000` → `gl_val.json`（AH・AJ は必ずこの時点の最新を使う。ユーザーが途中で更新することがある）
    - Chart of Accounts `A1:F` → `coa.json`
-   - Vendor Contact List `Sheet1!A1:F4000` → `vendors.json`
+   - Vendor Contact List `A1:F4000`（ユーザーに確認した最新版）→ `vendors.json`
 2. **スクリプトを実行する。**
    ```bash
    python3 .claude/skills/saasant-bills-from-gl/scripts/build_bills.py \
@@ -91,7 +100,7 @@ GL の主な列: A 取引No / B 取引日 / C 勘定科目 / D 補助科目 / F 
 
 1. スクリプトの候補を見て、Vendor Contact List を全列（Supplier・Full name・電話・メール・住所）で表記を変えて探す。
 2. 証憑（GL列Vのリンク先 PDF）を Drive の `read_file_content` で読み、正式名・住所・電話・振込先口座・口座名義で探し直す。
-3. それでもなければ、ユーザーに「リストにない」と伝えて方法を提案する。ユーザーが QB に登録して新しい Vendor Contact List を渡してくれるので、それで探し直す。新しく登録された名前は `(Vendor)` 付きのことが多い（例：「㈱日本発電工業 (Vendor)」「㈱Like fit (ライクフィット) (Vendor)」）。
+3. それでもなければ、ユーザーに「リストにない」と伝え、QB 登録用の名前を提案する。**登録名は「正式名 (Vendor)」**（例：「㈱日本発電工業 (Vendor)」「DUA GURDEEEP (Vendor)」「㈱ホームオール (Vendor)」。(EV) ではなく (Vendor) を付ける。ユーザー指示）。登録が済んだら新しい Vendor Contact List のリンクをもらって探し直す。
 4. 人の名前を登録してもらうときは、QB Vendor インポート形式（Display Name, Full name, Company, Email, Phone, Street, City, State, ZIP, Country）の CSV（UTF-8 BOM付き）を作る。表記は既存に合わせて「姓 名 (Vendor)」。
 
 ## 進め方の注意
