@@ -72,7 +72,7 @@ GL の主な列: A 取引No / B 取引日 / C 勘定科目 / D 補助科目 / F 
 
 ## AH「no cutoff needed」（`--include-no-cutoff`）
 
-経費の行がすべて「日付＋no cutoff needed」（「not cutoff needed」も同じ）の Bill を除外せずに入れる。Bill Date はその日付。10月以降の月で使うかは、件数を見せてユーザーに確認する。
+経費の行がすべて「日付＋no cutoff needed」（「not cutoff needed」も同じ）の Bill を除外せずに入れる。Bill Date はその日付。この書き方は2026年9月と10月に出てくる。ユーザーの指示で、9月・10月とも含める（10月も確認済み）。ほかの月で出てきたら確認する。「need cutoff」「need to check」、日付が複数、no cutoff の行とほかの行が混ざっている Bill は除外のままでよい（ユーザー確認済み）。
 
 ## 2026年9月だけの特例（`--irregular-27`）
 
