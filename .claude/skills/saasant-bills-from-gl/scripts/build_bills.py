@@ -257,7 +257,8 @@ def main():
             if sum(p['amount'] for p in sp) != base[8]:
                 L['確認_分割金額不一致'].append([out_bn, base[8], sum(p['amount'] for p in sp)])
             for k2, p in enumerate(sp):
-                B.insert(j + k2, base[:7] + [f"{base[7]} {p['label']}", p['amount'], base[9]] )
+                nb = [p.get('bill_no', base[0]), base[1], p.get('date', base[2])] + base[3:7]  # 期間ごとに Bill No・Bill Date を変えられる
+                B.insert(j + k2, nb + [f"{base[7]} {p['label']}", p['amount'], base[9]])
                 Y.insert(j + k2, yl or bn in ov_hl)
         for k in tax:
             if k not in used:
