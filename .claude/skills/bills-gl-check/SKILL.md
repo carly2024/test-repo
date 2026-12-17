@@ -13,7 +13,7 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 ## 参照先(固定)
 | 名前 | リンク | 使う列 |
 |---|---|---|
-| GL 5月 | https://docs.google.com/spreadsheets/d/1AmmIhJFZEVT53D-XeFnWKSDd-f5IGPWV1UWjBmeKYMU/edit | |
+| GL 5月 | https://docs.google.com/spreadsheets/d/1AmmIhJFZEVT53D-XeFnWKSDd-f5IGPWV1UWjBmeKYMU/edit | タブ「★総勘定元帳」(sheetId `282431555`)。列AHは「請求書/摘要確認」で、Billの対象外の行には「対象外」と入っている |
 | GL 6月 | https://docs.google.com/spreadsheets/d/1zZUk5fn0EDTywn9ehfeRJE3X1gQA6XBMjLI5hr0KfNE/edit | |
 | GL 7〜9月 | https://docs.google.com/spreadsheets/d/1OuMrIRrDtN0iSP83MS73YuyiG0JpFeS3fN_nbbLf8iU/edit | タブ「★総勘定元帳_YYYYMMDD」 |
 | GL 10月 | https://docs.google.com/spreadsheets/d/1_8nHM9QT0Rcv_MLuEBGOxG_NpSnQAVDuAFujoUjwsg8/edit | タブ「総勘定元帳_20261211_1428」(sheetId `1109977570`)。列AHは「請求書/摘要確認」で、日付のあとに改行+`not cutoff needed` などのメモが付くことがある |
@@ -87,7 +87,7 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 ## Bill No を GL の列AJに書き込む
 「このデータの列A(Bill No)をGLのAJ列に書き込んで」という依頼のとき。Billsのデータは、SaasAntのテンプレート(例「SaasAnt_Excel_Transactions_Global_Template-Simple (5) Jul2026」、タブ「Bills_2026-07」)で届くことが多い。
 
-### きまり(依頼者に確認済み。2026年7月分〜10月分で実施)
+### きまり(依頼者に確認済み。2026年5月分・7月分〜10月分で実施)
 - GLの列AJ「FA QB ref#」に、Bill No を**そのままの形**(例 `26-5841`)で書く。列AJの既存の値(`26-310` など)と同じ形。
 - 書く行:取引No(Bill No の `26-` の後ろ)が同じGLの行のうち
   - 費用の行(Billの各行に対応する行。列AHに日付がある)
@@ -96,7 +96,9 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 - **書かない行**:
   - 列Cが**材料仕入**の行と、**その消費税の行**(摘要=列Oが材料仕入の行と同じ仮払消費税の行)。
   - **預金払いの取引の、普通預金・現金の行**(2026年10月分で確認)。銀行手数料など、未払金を通さず預金から直接払った取引は未払金の行がなく、代わりに普通預金の行がある。そこには書かず、費用と仮払消費税の行だけに書く。同じ取引Noに関係のない入金の行(例:27-8879のソファ生駒の売上金入金)が入っていることもある。
-- 列AJに「**Team Louisa☆**」が入っていても、**上書きしてよい**。それ以外の値(別のBill Noなど)が入っていたら、書く前に依頼者に聞く。
+  - **列AHが「対象外」の費用行**と、それと**摘要(列O)が同じ仮払消費税・未払金の行**(2026年5月分で確認)。例:26-49503 ㈱朝日ネットは、同じ取引Noに支払手数料(列AH=日付、Billあり)と工事原価(列AH=対象外、Billなし)があり、工事原価・その消費税・その未払金の3行には書かなかった。
+- 列AJに「**Team Louisa☆**」「**other expenses**」が入っていても、**上書きしてよい**(other expensesは2026年5月分で確認)。それ以外の値(別のBill Noなど)が入っていたら、書く前に依頼者に聞く。
+- **1つの取引Noを複数のBill Noに分けたとき**は、全部のBill Noを**改行でつないで**1つのセルに書く(「/」は付けない。2026年5月分で確認)。例:ナット㈱の年額プランを、9月までの分 `26-49570`(Bill Date 2026/9/30)と10月以降の分 `27-49570`(Bill Date 2027/4/30)に分けたとき、費用・仮払消費税・未払金の3行に `26-49570⏎27-49570` と書いた。このときBillsのチェックでは、Bill Date・Descriptionの末尾の期間・Bill Noごとの金額が「合わない」と出るが、意図どおりの分け方なら問題なし(合計がGLの未払金と一致するかを見る)。
 - 書き込み前に、対象・件数・上書きする行を確認する。上のきまりで判断できない新しいケース(GLに取引Noがない、列AHが空欄の費用行がある、費用の行の数がBillの行数と合わない、など)が出たら、書く前に1つずつ聞く。きまりどおりなら、そのまま書いてよい。
 
 ### 手順
@@ -119,4 +121,5 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
    python3 -I scripts/write_bill_no.py --plan plan.json --verify <読み直したAJ> --gl-ahaj <書く前のAH:AJ>
    ```
    「対象の全行が一致」「対象外で値が変わった行が0」を確かめてから報告する。
-6. 報告:書いた行数(費用・未払金・仮払消費税の内訳)、上書きした「Team Louisa☆」の行数、書かなかった行(材料仕入とその消費税、預金・現金の行)の件数。
+6. 報告:書いた行数(費用・未払金・仮払消費税の内訳)、上書きした「Team Louisa☆」「other expenses」の行数、書かなかった行(材料仕入とその消費税、預金・現金の行、列AHが「対象外」の行)の件数。
+- Billsがスプレッドシートではなく **xlsxファイル** で届くこともある(例 `SaaSant_Bills_2026-05.xlsx`)。そのときは openpyxl で読み(`data_only=True`)、`{"values": [[...], ...]}` の形のJSONにしてから `--bills` に渡す。日付のセルは `YYYY/MM/DD` の文字にする。ファイルには「空欄_Memo」「確認_Bill Date離れている」など、作成者のメモのタブが付いていることがあるので、中身も見て報告にそえる。

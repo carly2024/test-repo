@@ -18,7 +18,9 @@
   - 材料仕入の行と、その消費税の行(摘要が同じ仮払消費税の行)には書かない。
   - 預金払いの取引の、普通預金・現金など預金・現金の行には書かない。
   - Bill No の頭は 26- でも 27- でもよい(数字2桁+ハイフン+取引No)。
-  - 列AJ に「Team Louisa☆」など別の値があっても上書きする。
+  - 列AJ の「Team Louisa☆」「other expenses」は上書きしてよい。それ以外の値は書く前に依頼者に聞く。
+  - 列AHが「対象外」の費用行と、それと摘要が同じ仮払消費税・未払金の行には書かない。
+  - 1つの取引Noを複数のBill Noに分けたとき(例 26-49570 と 27-49570)は、全部を改行でつないで1つのセルに書く。
 """
 import argparse, collections, json, re, sys
 
@@ -36,6 +38,7 @@ def cell(l, i, k):
 
 
 CASH = ('現金', '小口現金')
+OK_OVERWRITE = ('Team Louisa☆', 'other expenses')  # 依頼者が上書きを認めた値
 norm = lambda s: re.sub(r'\s+', '', s or '')
 
 
@@ -69,26 +72,41 @@ def main():
             by[str(cell(ac, i, 0)).strip()].append(i)
     bad_fmt = [x for x in nos if not re.fullmatch(r'\d\d-\d+', x)]
     missing = [x for x in nos if not re.fullmatch(r'\d\d-\d+', x) or not by.get(x[3:])]
-    plan, skipped, cash, kinds, dates, no_ah = {}, [], [], collections.Counter(), collections.Counter(), []
+    plan, skipped, cash, kinds, dates, no_ah, excl = {}, [], [], collections.Counter(), collections.Counter(), [], []
+    nos_by_id = collections.defaultdict(list)  # 1つの取引Noを複数のBill Noに分けたもの(例 26-49570 と 27-49570)
     for no in nos:
-        if no in missing:
-            continue
-        rs = by[no[3:]]
+        if no not in missing:
+            nos_by_id[no[3:]].append(no)
+    multi = {k: v for k, v in nos_by_id.items() if len(v) > 1}
+    for gid, bnos in nos_by_id.items():
+        val = '\n'.join(sorted(bnos))
+        rs = by[gid]
         mat_o = set(norm(cell(oo, r, 0)) for r in rs if cell(ac, r, 2) == '材料仕入')
+        is_exp = lambda r: cell(ac, r, 2) not in ('未払金', '仮払消費税', '材料仕入') and cell(ac, r, 2) not in CASH and '預金' not in cell(ac, r, 2)
+        # 列AHが「対象外」の費用行はBillの対象外。摘要が同じ仮払消費税・未払金の行も書かない(Billに入る費用行と摘要が同じものは書く)
+        out_o = set(norm(cell(oo, r, 0)) for r in rs if is_exp(r) and str(cell(hj, r, 0)).strip() == '対象外')
+        in_o = set(norm(cell(oo, r, 0)) for r in rs if is_exp(r) and str(cell(hj, r, 0)).strip() != '対象外')
+        out_o -= in_o
         for r in rs:
             c = cell(ac, r, 2)
             dates[cell(ac, r, 1)] += 1
             if c == '材料仕入' or (c == '仮払消費税' and norm(cell(oo, r, 0)) in mat_o):
-                skipped.append((no, r, c))
+                skipped.append((val, r, c))
                 continue
             if c in CASH or '預金' in c:
-                cash.append((no, r, c))
+                cash.append((val, r, c))
                 continue
-            if c not in ('未払金', '仮払消費税') and not cell(hj, r, 0):
-                no_ah.append((no, r, c))
-            plan[r] = no
-            kinds['費用' if c not in ('未払金', '仮払消費税') else c] += 1
+            if (is_exp(r) and str(cell(hj, r, 0)).strip() == '対象外') or \
+               (c in ('未払金', '仮払消費税') and norm(cell(oo, r, 0)) in out_o):
+                excl.append((val, r, c))
+                continue
+            if is_exp(r) and not cell(hj, r, 0):
+                no_ah.append((val, r, c))
+            plan[r] = val
+            kinds['費用' if is_exp(r) else c] += 1
     existing = [(r, plan[r], cell(hj, r, 2)) for r in sorted(plan) if cell(hj, r, 2) and cell(hj, r, 2) != plan[r]]
+    ok_over = [x for x in existing if str(x[2]).strip() in OK_OVERWRITE]
+    ask_over = [x for x in existing if str(x[2]).strip() not in OK_OVERWRITE]
     same = sum(1 for r in plan if cell(hj, r, 2) == plan[r])
     bill_lines = sum(1 for r in bills[1:] if r and str(r[0]).strip())
 
@@ -100,8 +118,11 @@ def main():
     print('書かない行(材料仕入とその消費税):', skipped)
     print(f'書かない行(預金・現金) {len(cash)}行:', collections.Counter(c for _, _, c in cash))
     print('列AHが空欄の費用行(要確認):', no_ah)
-    print(f'すでに同じ値: {same}行 / 別の値が入っていて上書きする行: {len(existing)}', collections.Counter(v for _, _, v in existing))
-    print('上書きする行:', existing)
+    print(f'書かない行(列AHが「対象外」の費用行と、摘要が同じ消費税・未払金) {len(excl)}行:', excl)
+    print('複数のBill Noに分けた取引No(改行でつないで書く):', multi)
+    print(f'すでに同じ値: {same}行')
+    print(f'上書きしてよい値の行 {len(ok_over)}:', collections.Counter(v for _, _, v in ok_over))
+    print(f'別の値が入っている行(書く前に依頼者に聞く) {len(ask_over)}:', ask_over)
 
     json.dump({str(k): v for k, v in plan.items()}, open(a.plan, 'w'), ensure_ascii=False)
     reqs, rs = [], sorted(plan)
