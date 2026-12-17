@@ -88,6 +88,28 @@ def match(gl):
     return out
 
 
+def select_aj(gl, gv, marker):
+    """GL 列AJ に marker（例 other expenses）と書かれた経費行を取引No単位で集める。
+    rows = 印の付いた経費行 + 同じ摘要・税区分・インボイスの仮払消費税行 + 支払側の行（未払金・普通預金・預り金など）。
+    印の付いていない経費行（工事原価など）は入れない。"""
+    mk = marker.lower()
+    s = collections.defaultdict(list)
+    for i, r in enumerate(gl[1:], start=2):
+        r = r + [''] * (21 - len(r))
+        s[r[0]].append((i, r))
+    out = []
+    for no, rs in s.items():
+        aj = lambda i: ((gv[i - 1] if i - 1 < len(gv) else []) + [''] * 17)[14].strip().lower()
+        exp = [(i, r) for i, r in rs if mk in aj(i)]
+        if not exp:
+            continue
+        keys = {(r[14], r[6], r[7]) for _, r in exp}
+        tax = [i for i, r in rs if r[2] == '仮払消費税' and (r[14], r[6], r[7]) in keys]
+        other = [i for i, r in rs if r[2] in PAY | {'預り金'}]
+        out.append(dict(no=no, rows=sorted({i for i, _ in exp} | set(tax) | set(other)), exp=[i for i, _ in exp], P=0))
+    return out
+
+
 def coa_lookup(coa):
     z = lambda x: '' if x in ('0', None) else x.strip()
     k4, k2, k1 = (collections.defaultdict(set) for _ in range(3))
@@ -126,6 +148,7 @@ def main():
                     help='Bill No の頭を会計年度にする (10/1〜翌9/30 → 翌年。例 2026/10/1〜2027/9/30 は 27-)')
     ap.add_argument('--include-no-cutoff', action='store_true',
                     help='経費の行がすべて AH「日付+no(t) cutoff needed」の Bill を除外せずに入れる')
+    ap.add_argument('--select-aj', help='GL 列AJ にこの文字（例 "other expenses"）がある経費行だけで作る。取引日の月・AJ空欄の条件は使わない')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -147,20 +170,23 @@ def main():
 
     B, Y = [], []           # 明細行, 黄色にするか
     L = collections.defaultdict(list)
-    for x in sorted(match(gl), key=lambda x: (G(x['rows'][0])[1], int(x['no']))):
+    cands = select_aj(gl, gv, a.select_aj) if a.select_aj else match(gl)
+    for x in sorted(cands, key=lambda x: (G(x['rows'][0])[1], int(x['no']))):
         no = x['no']; R = x['rows']
         bn = f'26-{no}'
         if a.fy_prefix:  # 会計年度 10/1〜翌9/30 → 翌年の下2桁
             yy, mm = (int(t) for t in G(R[0])[1].split('/')[:2])
             bn = f'{(yy + (1 if mm >= 10 else 0)) % 100:02d}-{no}'
-        if no in done or not G(R[0])[1].startswith(pre) or bn in drop:
+        if no in done or bn in drop or (not a.select_aj and not G(R[0])[1].startswith(pre)):
             continue
         aj = [W(i)[14].strip() for i in R]
-        if all(aj):
+        if a.select_aj:
+            pass
+        elif all(aj):
             L['除外_AJ入力済'].append([bn, ' / '.join(sorted(set(aj))), G(R[0])[14]]); continue
-        if any(aj):
+        if any(aj) and not a.select_aj:
             L['確認_AJ一部入力'].append([bn, ' / '.join(f'{i}:{v or "空欄"}' for i, v in zip(R, aj)), G(R[0])[14]])
-        exp = [i for i in R if G(i)[2] in ACCTS]
+        exp = x.get('exp') or [i for i in R if G(i)[2] in ACCTS]
         tax = [i for i in R if G(i)[2] == '仮払消費税']
         ahs = {W(i)[12].strip() for i in exp}
         ds = {pdate(h) for h in ahs}
