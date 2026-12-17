@@ -250,6 +250,15 @@ def main():
                     L['未確定_Supplier'].append([out_bn, r[5] or '(取引先空欄)', r[14], ' / '.join(c) or '(候補なし)'])
             B.append([out_bn, lsup, ov_date.get(bn, rows_dates[i]), '', memo, 'TaxInclusive', acct, f'{r[14].strip()} {no}', amt + tx, tc or ''])
             Y.append(len(q) != 1 or bn in ov_hl)
+        sp = ov.get('amount_split', {}).get(bn)
+        if sp:  # 1行を期間などで分ける {Bill No: [{"label": 摘要に足す文字, "amount": 税込額}, ...]}
+            j = next(j for j in range(len(B)) if B[j][0] == out_bn)
+            base, yl = B.pop(j), Y.pop(j)
+            if sum(p['amount'] for p in sp) != base[8]:
+                L['確認_分割金額不一致'].append([out_bn, base[8], sum(p['amount'] for p in sp)])
+            for k2, p in enumerate(sp):
+                B.insert(j + k2, base[:7] + [f"{base[7]} {p['label']}", p['amount'], base[9]] )
+                Y.insert(j + k2, yl or bn in ov_hl)
         for k in tax:
             if k not in used:
                 L['黄色_仮払消費税'].append([out_bn, G(k)[14], n(G(k)[15]) - n(G(k)[16])])
