@@ -24,9 +24,14 @@ import pypdf
 AMT = re.compile(r"^顧客２：－\s*([\d,]+)\s+0\s+([\d,]+)\s+(\d{3})(\d{7})$")
 
 
+_SMALL = str.maketrans("ャュョッァィゥェォヲ", "ヤユヨツアイウエオオ")
+
+
 def norm(s):
+    """NFKC・空白除去に加え、小さいかな(ャュョッァィゥェォ)を大きいかなに、ヲをオにそろえる。
+    銀行の半角カナ表記は小さい文字を大きい文字で書く(例: ﾋﾖｳﾄﾞｳ)ので、そろえないと合わない。"""
     s = unicodedata.normalize("NFKC", str(s))
-    return re.sub(r"\s+", "", s)
+    return re.sub(r"\s+", "", s).translate(_SMALL)
 
 
 def num(s):
