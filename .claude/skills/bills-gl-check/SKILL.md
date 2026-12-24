@@ -14,8 +14,8 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 | 名前 | リンク | 使う列 |
 |---|---|---|
 | GL 5月 | https://docs.google.com/spreadsheets/d/1AmmIhJFZEVT53D-XeFnWKSDd-f5IGPWV1UWjBmeKYMU/edit | タブ「★総勘定元帳」(sheetId `282431555`)。列AHは「請求書/摘要確認」で、Billの対象外の行には「対象外」と入っている |
-| GL 6月 | https://docs.google.com/spreadsheets/d/1zZUk5fn0EDTywn9ehfeRJE3X1gQA6XBMjLI5hr0KfNE/edit | |
-| GL 7〜9月 | https://docs.google.com/spreadsheets/d/1OuMrIRrDtN0iSP83MS73YuyiG0JpFeS3fN_nbbLf8iU/edit | タブ「★総勘定元帳_YYYYMMDD」 |
+| GL 6月 | https://docs.google.com/spreadsheets/d/1zZUk5fn0EDTywn9ehfeRJE3X1gQA6XBMjLI5hr0KfNE/edit | タブ「★総勘定元帳」(sheetId `2113735525`)。「総勘定元帳（使用しない）」タブは使わない |
+| GL 7〜9月 | https://docs.google.com/spreadsheets/d/1OuMrIRrDtN0iSP83MS73YuyiG0JpFeS3fN_nbbLf8iU/edit | タブ「★総勘定元帳_YYYYMMDD」(2026年12月時点は「★総勘定元帳_20261202」、sheetId `2131811920`) |
 | GL 10月 | https://docs.google.com/spreadsheets/d/1_8nHM9QT0Rcv_MLuEBGOxG_NpSnQAVDuAFujoUjwsg8/edit | タブ「総勘定元帳_20261211_1428」(sheetId `1109977570`)。列AHは「請求書/摘要確認」で、日付のあとに改行+`not cutoff needed` などのメモが付くことがある |
 | Vendor Contact List | https://docs.google.com/spreadsheets/d/1G4SJrSGVnWjCfS8Od05yGqirobVt68p3kKOLHdEZeLY/edit | Sheet1の見出し「Supplier」の列(実際は**列A**。依頼文では「列B」と書かれることがある) |
 | MF勘定科目_担当割り振り表 | https://docs.google.com/spreadsheets/d/1c-Czzmi4IdiV3IqolaveDzGoqpL5YAz2-rvuIe0AxBg/edit | タブ「担当割り振り」の列B(MF Account)・列C(QB account) |
@@ -123,3 +123,30 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
    「対象の全行が一致」「対象外で値が変わった行が0」を確かめてから報告する。
 6. 報告:書いた行数(費用・未払金・仮払消費税の内訳)、上書きした「Team Louisa☆」「other expenses」の行数、書かなかった行(材料仕入とその消費税、預金・現金の行、列AHが「対象外」の行)の件数。
 - Billsがスプレッドシートではなく **xlsxファイル** で届くこともある(例 `SaaSant_Bills_2026-05.xlsx`)。そのときは openpyxl で読み(`data_only=True`)、`{"values": [[...], ...]}` の形のJSONにしてから `--bills` に渡す。日付のセルは `YYYY/MM/DD` の文字にする。ファイルには「空欄_Memo」「確認_Bill Date離れている」など、作成者のメモのタブが付いていることがあるので、中身も見て報告にそえる。
+
+## 源泉税つき仕訳(JE)・立替営業経費のBillなど、別形式の取込ファイル
+通常のBillsタブとは別に、作成者が個別に作ったSaasAnt取込ファイル(xlsx)が届くことがある(2026年12月に確認)。
+- 例1:`SaasAnt_JE_源泉所得税_給与以外_202606-09.xlsx`(Journal Entry。Journal No は `OS-YYMMDD-取引No`。費用・仮払消費税・未払金・預り金(源泉所得税)の行)
+- 例2:`SaasAnt_Bill_立替営業経費_202605-09.xlsx`(Bill。Bill No は `BILL26`+取引No、Supplier「立替金・社員」。旅費交通費と仮払消費税を別の行に立て、どちらも Tax rate 0%、TaxExcluded。QBの4月分 `BILL2645545` に合わせた形)
+- どちらも、最後の列に作成者の「確認メモ(取込対象外)」が付き、ほかに「ピックアップ」「QB照合」などのメモのタブが付いていることがある。中身を読んで報告にそえ、確認メモの列は取込前に削除するよう伝える。
+
+### チェックするところ
+1. **借方=貸方**:Journal No / Bill No ごとに合計が一致するか(JE)。Billなら、Bill Noごとの合計がGLの未払金と一致するか。
+2. **GLとの照合**:取引No・日付・科目ごとの金額が、該当月のGLと一致するか。
+3. **源泉税**:10.21%で合っているか。司法書士・土地家屋調査士は(支払額−1万円)×10.21%。預り金の科目は、GLの補助科目が「所得税(ﾌﾟﾛﾌﾟﾚｲﾔｰ他)」なら `2000-2000-1006 Sponsorship 所得税（プロプレイヤー）`、「所得税」なら `2000-2000-1003 Withholding tax 所得税`。
+4. **科目**:担当割り振りの列B(GLの科目)→列C(QB科目)と合うか。2026年12月に見つかった例:
+   - 支払手数料が「7000-1000-1900 Legal and professional fees」になっていた(担当割り振りでは「7000-1000-4000 Other charges」)→依頼者に確認。
+   - 未成工事支出金コンテナが「1000-3000-4000 Uncompleted construction expenses - Container」になっていた(1000-3000-4000 は Digital Signage。Containerの科目は担当割り振りにない)→依頼者に確認。
+   - 「Inventory:」「Other current assets:」などの親科目付きの名前。これまでのBillsでは付けていないので、QBの正式名と合っているか確認を促す。
+5. **Name / Supplier**:最新のVendor listに完全一致であるか(作成者のメモに「QBにない」とあっても、最新リストにあれば問題なし)。
+6. **Due Date**(Bill):Terms Net 30 なら Bill Date + 30日。
+7. **二重計上**:メモに「Kento修正版Billファイルに同じ取引あり」などとあれば、どちらか一方だけを取り込むよう必ず伝える。
+- 列AHに日付がない取引(「他対応分」「ウィリアム担当」「対象外」など)は、Bill Date をGLの取引日と照合する。
+
+### 列AJへの書き込み(依頼者に確認済み。2026年12月に実施)
+- 書く値は、そのファイルの **Journal No / Bill No をそのまま**(例 `OS-260731-2065`、`BILL2649476`)。
+- 書く行は、**その取引Noの全行**:費用・仮払消費税・未払金・**預り金**・**未成工事支出金**など(通常のBillsのきまりと違い、預り金の行や在庫科目の行にも書く)。
+- 列AJの「**other expenses**」「**要確認**」は上書きしてよい。
+- **列AJの文字色だけ黒にする**。費用の行は列Cと列AJが赤文字になっていることが多いが、**列Cは赤のまま残す**(依頼者の指示。列Cまで黒にしてしまい、戻したことがある)。
+- 書き方:`update_spreadsheet` の `updateCells` で、1セルずつ `userEnteredValue` と `userEnteredFormat.textFormat.foregroundColor` / `foregroundColorStyle`(黒 `{"red":0,"green":0,"blue":0}`)を同時に書く(`fields: "userEnteredValue,userEnteredFormat.textFormat.foregroundColor,userEnteredFormat.textFormat.foregroundColorStyle"`)。6月・7〜9月・5月のGLで効いた。
+- 書く前に、対象の行の列A(取引No)・列C(科目)・列AJを読んで、行の位置がずれていないかを確かめる。書いた後は列AJを読み直し、対象の行が一致し、それ以外の行の列AJが変わっていないことを確かめる。文字色は `effectiveFormat.textFormat.foregroundColor` で確かめる(黒は `{}` と返る)。
