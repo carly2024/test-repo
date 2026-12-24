@@ -88,7 +88,7 @@ def match(gl):
     return out
 
 
-def select_aj(gl, gv, marker):
+def select_aj(gl, gv, marker, include=None):
     """GL 列AJ に marker（例 other expenses）と書かれた経費行を取引No単位で集める。
     rows = 印の付いた経費行 + 同じ摘要・税区分・インボイスの仮払消費税行 + 支払側の行（未払金・普通預金・預り金など）。
     印の付いていない経費行（工事原価など）は入れない。"""
@@ -103,10 +103,13 @@ def select_aj(gl, gv, marker):
         exp = [(i, r) for i, r in rs if mk in aj(i)]
         if not exp:
             continue
+        extra = (include or {}).get(no, [])  # 印はないが一緒に入れる科目（例 材料仕入）
+        exp += [(i, r) for i, r in rs if r[2] in extra and (i, r) not in exp]
         keys = {(r[14], r[6], r[7]) for _, r in exp}
         tax = [i for i, r in rs if r[2] == '仮払消費税' and (r[14], r[6], r[7]) in keys]
         other = [i for i, r in rs if r[2] in PAY | {'預り金'}]
-        out.append(dict(no=no, rows=sorted({i for i, _ in exp} | set(tax) | set(other)), exp=[i for i, _ in exp], P=0))
+        out.append(dict(no=no, rows=sorted({i for i, _ in exp} | set(tax) | set(other)), exp=[i for i, _ in exp],
+                        dexp=[i for i, r in exp if mk in aj(i)], P=0))
     return out
 
 
@@ -149,6 +152,7 @@ def main():
     ap.add_argument('--include-no-cutoff', action='store_true',
                     help='経費の行がすべて AH「日付+no(t) cutoff needed」の Bill を除外せずに入れる')
     ap.add_argument('--select-aj', help='GL 列AJ にこの文字（例 "other expenses"）がある経費行だけで作る。取引日の月・AJ空欄の条件は使わない')
+    ap.add_argument('--only', help='この GL取引No. だけで作る (空白区切り)')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -170,7 +174,10 @@ def main():
 
     B, Y = [], []           # 明細行, 黄色にするか
     L = collections.defaultdict(list)
-    cands = select_aj(gl, gv, a.select_aj) if a.select_aj else match(gl)
+    inc = {k.split('-', 1)[1]: v for k, v in ov.get('include_accounts', {}).items()}
+    cands = select_aj(gl, gv, a.select_aj, inc) if a.select_aj else match(gl)
+    if a.only:
+        cands = [x for x in cands if x['no'] in set(a.only.split())]
     for x in sorted(cands, key=lambda x: (G(x['rows'][0])[1], int(x['no']))):
         no = x['no']; R = x['rows']
         bn = f'26-{no}'
@@ -188,12 +195,15 @@ def main():
             L['確認_AJ一部入力'].append([bn, ' / '.join(f'{i}:{v or "空欄"}' for i, v in zip(R, aj)), G(R[0])[14]])
         exp = x.get('exp') or [i for i in R if G(i)[2] in ACCTS]
         tax = [i for i in R if G(i)[2] == '仮払消費税']
-        ahs = {W(i)[12].strip() for i in exp}
+        dexp = x.get('dexp') or exp  # Bill Date は印の付いた行の AH で決める（一緒に入れた材料仕入などは AH が空欄）
+        ahs = {W(i)[12].strip() for i in dexp}
         ds = {pdate(h) for h in ahs}
         rows_dates = None
-        if len(ds) == 1 and None not in ds:
+        if bn in ov_date:  # ユーザーが決めた日付があれば AH は見ない
+            rows_dates = {i: ov_date[bn] for i in exp}
+        elif len(ds) == 1 and None not in ds:
             rows_dates = {i: ds.copy().pop() for i in exp}
-        elif (a.irregular_27 or a.include_no_cutoff) and all(NOCUT.search(W(i)[12]) for i in exp):
+        elif (a.irregular_27 or a.include_no_cutoff) and all(NOCUT.search(W(i)[12]) for i in dexp):
             rows_dates = {i: pdate(W(i)[12].split('\n')[0]) for i in exp}
         if not rows_dates or None in rows_dates.values():
             L['除外_Bill Date'].append([bn, G(R[0])[1], ' / '.join(sorted(ahs)) or '(空欄)', G(exp[0])[14]]); continue
