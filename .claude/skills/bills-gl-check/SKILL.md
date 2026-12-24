@@ -44,6 +44,7 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 | 非仕 | | Tax rate 0% |
 
 - 7.843% または 6.299% のときは、GLの列Hに必ず「80%控除」がある(6.299%は (軽)8% の80%控除)。
+- 材料仕入(食材など)は消費税8%のことがある。GLの仮払消費税がちょうど8%で、列Hが空欄なら **Tax rate 8%** で正しい(2026年10月分で確認)。QBには「Tax rate 5.469%」(8%の70%控除)もあるが、列Hに控除の記載がなければ使わない。
 - この4パターン(と6.299%)にない税区分が出たら、勝手に判定せず依頼者に聞く。
 
 ## Billsの行とGLの行の対応づけ
@@ -150,3 +151,21 @@ Billsブックの指定タブ(例:`Bills_2026-07`、`Bills_2026-08`)の全行を
 - **列AJの文字色だけ黒にする**。費用の行は列Cと列AJが赤文字になっていることが多いが、**列Cは赤のまま残す**(依頼者の指示。列Cまで黒にしてしまい、戻したことがある)。
 - 書き方:`update_spreadsheet` の `updateCells` で、1セルずつ `userEnteredValue` と `userEnteredFormat.textFormat.foregroundColor` / `foregroundColorStyle`(黒 `{"red":0,"green":0,"blue":0}`)を同時に書く(`fields: "userEnteredValue,userEnteredFormat.textFormat.foregroundColor,userEnteredFormat.textFormat.foregroundColorStyle"`)。6月・7〜9月・5月のGLで効いた。
 - 書く前に、対象の行の列A(取引No)・列C(科目)・列AJを読んで、行の位置がずれていないかを確かめる。書いた後は列AJを読み直し、対象の行が一致し、それ以外の行の列AJが変わっていないことを確かめる。文字色は `effectiveFormat.textFormat.foregroundColor` で確かめる(黒は `{}` と返る)。
+
+## 「not needed」のBillsファイル(2026年10月分〜)
+GL 10月の列AJに「not needed」と入っている費用の取引を、Billにしたファイル(例 `SaaSant_Bills_2026-10_not-needed.xlsx`)が届く。チェックは上の7項目と同じ(`check_bills.py --prefix 27-`)。2026年12月に確認したこと:
+
+### ファイルの見かた
+- **Billsタブの黄色の行**は、材料仕入ではない費用のBill(GLの列AJが「not needed」の取引)。**色のない行**は、材料仕入が入ったBill。色は取込に影響しない。
+- 材料仕入のBillは、QBの過去の計上(Journal export「10 FIELDS FACTORY CO.,LTD._Journal_…」、https://docs.google.com/spreadsheets/d/1KvqMIi_mnPKcTjcDN0NcLftoUd-SEZn1Ni39Q5lCaCY/edit)と同じ形にする:材料仕入と送料を1つのBillに入れる。科目は `6000-1000-1200 Material purchase`(QB上は「Cost of sales:6000-1000-1200 Material purchase」)と `7000-1000-2800 Shipping and handling`。消費税は材料8%・送料10%。
+- 「空欄_Memo」「黄色_Expense Account」などのタブは、作成者の確認メモ。中身が解決していれば取込には不要。修正後のファイルを渡すときは、**Billsタブだけにした版**も渡す。
+- 列AHが空欄の費用行(例:健康診断)があると、`check_bills.py` の行の対応がずれて、科目や摘要が「合わない」と出ることがある。摘要(列O)で並べ直して、手で確かめる。
+
+### 報告にそえること
+- **相手勘定科目が普通預金の取引**があるか(GLの列I「相手勘定科目」)。あれば取引Noを伝える。未払金だけなら「なし」と伝える。
+
+### 列AJへの書き込み
+- **QBに取り込んでから書く**(依頼者の指示)。チェックが終わっても、取込前には書かない。書く前に「QBに取り込みましたか」と確かめる。間違えて先に書いたときは、書いた行を空欄に戻す(元が「not needed」だった行も空欄になるので、そのことを伝える)。
+- 書く値は Bill No(例 `27-11383`)。書く行は、その取引Noの費用・仮払消費税・未払金の行。費用の行の「not needed」は上書きしてよい。普通預金・現金の行には書かない。
+- このファイルに材料仕入が入っているときは、**材料仕入の行とその消費税の行にも書く**(通常のBillsの「材料仕入の行には書かない」とは違う。依頼者の指示)。
+- 10月のGLなので `update_values` で書く(`null` は飛ばされる。空欄に戻すときは `""` を書く)。書いた後は列AJ全体を読み直し、対象の行が一致し、それ以外の行が変わっていないことを確かめる。作業中にほかの人が別の行を書き込むことがある(例:取引No 7288 の99行に「26-7288」)ので、変わった行があれば伝える。
